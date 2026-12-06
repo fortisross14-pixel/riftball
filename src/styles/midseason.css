@@ -1,0 +1,36 @@
+/* v0.7 §7: midseason events in the calendar and their event pages. */
+.calendar li.midseason { border-color: var(--gold-deep); background: rgba(212, 169, 50, 0.22); }
+.calendar li.is-past.midseason { background: var(--gold-deep); border-color: #6b4a12; }
+.calendar-key .gold { color: var(--gold-deep); font-weight: 700; }
+.season-progress li.is-midseason { font-style: italic; }
+.season-progress li.is-midseason::before { border-color: var(--gold-deep); }
+
+/* The Day of Stars */
+.allstar-votes, .allstar-contest { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.allstar-votes li, .allstar-contest li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid rgba(163, 39, 28, 0.15); }
+.allstar-votes small, .allstar-contest small { color: var(--ink-2); }
+.allstar-contest li:first-child { font-weight: 700; }
+.allstar-contest li:first-child b { color: var(--gold-deep); }
+.showcase-intro .allstar-strip { max-width: 760px; margin: 4px auto 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; text-align: left; }
+.showcase-intro .allstar-strip p { margin: 0; }
+.house-name.is-selection { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Deadline and cursed week pages */
+.deadline-deals { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.deadline-deal { padding: 10px 0 12px; border-bottom: 1px solid rgba(163, 39, 28, 0.18); }
+.deadline-deal .deal-move { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-weight: 700; }
+.deadline-deal .deal-back { color: var(--ink-2); margin: 4px 0 0; }
+.deadline-deal p { margin: 6px 0 0; }
+.cursed-card { border: 2px solid var(--oxblood); border-radius: 6px; padding: 16px 18px; background: linear-gradient(180deg, rgba(110, 21, 14, 0.08), rgba(110, 21, 14, 0.02)); }
+.cursed-card.kind-surge { border-color: var(--lapis); background: linear-gradient(180deg, rgba(48, 74, 140, 0.1), rgba(48, 74, 140, 0.02)); }
+.cursed-card.kind-strike { border-color: var(--gold-deep); background: linear-gradient(180deg, rgba(154, 111, 40, 0.12), rgba(154, 111, 40, 0.02)); }
+.cursed-card h2 { margin: 0 0 8px; }
+.cursed-card .cursed-effect { font-weight: 700; margin: 10px 0 0; }
+
+@media (max-width: 640px) {
+  .showcase-intro .allstar-strip { grid-template-columns: 1fr; }
+}
+
+/* Eleven phases: let the strip wrap instead of cutting the last ones. */
+.season-calendar .season-progress { flex-wrap: wrap; row-gap: 6px; overflow: visible; }
+.season-calendar .season-progress li { flex: 0 0 auto; }

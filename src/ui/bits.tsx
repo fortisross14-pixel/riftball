@@ -20,6 +20,8 @@ export const Miniature = memo(function Miniature({ player, size = 72, className 
 export function HouseName({ team, size = 26, full = false }: { team: Team | undefined; size?: number; full?: boolean }) {
   const { go } = useGame();
   if (!team) return <span className="house-name is-gone">{ES.common.lostClub}</span>;
+  // A Day of Stars selection has no club page.
+  if (team.cast) return <span className="house-name is-selection">{size > 0 && <Shield team={team} size={size} />}<span>{full ? team.name : team.nickname}</span></span>;
   return (
     <a className="house-name" href={`#/house/${team.id}`} onClick={(e) => { e.preventDefault(); go({ kind: 'house', id: team.id }); }}>
       {size > 0 && <Shield team={team} size={size} />}

@@ -24,6 +24,7 @@ export const SHOWCASE_TITLE: Record<ShowcaseId, string> = {
   'world-groups': '¡COPA DEL MUNDO!',
   'world-semis': '¡SEMIFINALES!',
   'grand-final': '¡LA GRAN FINAL!',
+  'all-stars': '¡JORNADA DE ESTRELLAS!',
 };
 
 export const SHOWCASE_STAKE: Record<ShowcaseId, string> = {
@@ -31,9 +32,15 @@ export const SHOWCASE_STAKE: Record<ShowcaseId, string> = {
   'world-groups': 'Ocho clubes, dos grupos. Solo los dos primeros de cada grupo pasan a semifinales.',
   'world-semis': 'Cuatro supervivientes. Dos billetes para la Gran Final.',
   'grand-final': 'Un partido. Un trofeo. Una ciudad que no va a dormir esta noche.',
+  'all-stars': 'La afición elige a los mejores de cada país. Dos partidos de exhibición, un concurso de portazos y ningún punto en juego. Bueno, el orgullo.',
 };
 
 const HYPE: Record<ShowcaseId, readonly string[]> = {
+  'all-stars': [
+    'Exhibición, dicen. Que se lo expliquen a los que llevan tres semanas sin dormir pensando en el portazo.',
+    'Las estrellas juegan sin miedo a lesionarse: el seguro del Comisionado lo cubre todo menos la vergüenza.',
+    'Rivales de toda la temporada en el mismo vestuario. Los utilleros han escondido los cuchillos de mantequilla.',
+  ],
   'national-finals': [
     'Los médicos ya han pedido refuerzos. Y tiritas. Muchas tiritas.',
     'Se espera un lleno absoluto y, como mínimo, un graderío en llamas. El figurado, esperamos.',
@@ -149,6 +156,29 @@ export const ES = {
     busyTitle: 'Los escribas están escribiendo',
     busyBody: 'Triunfos, tragedias y faltas de dudosísima legalidad pasan a tinta.',
     busyCount: (current: number, total: number) => `Semana ${current} de ${total}`,
+  },
+  allstars: {
+    selection: (n: number) => `Selección · ${n} estrellas votadas por la afición`,
+    mostVoted: (votes: number) => `El más votado · ${votes.toLocaleString('es-ES')} votos`,
+    votesTitle: 'Votación de la afición',
+    votesTotal: (n: number) => `${n.toLocaleString('es-ES')} votos repartidos entre cuarenta y ocho estrellas`,
+    contestTitle: 'Concurso de Portazos',
+    points: (n: number) => `${n.toLocaleString('es-ES', { maximumFractionDigits: 1 })} puntos`,
+    mvp: (name: string) => `Mejor de la tarde: ${name}`,
+    continueHint: 'La exhibición no suma puntos ni números. Con el botón de arriba se juega la jornada de liga y sigue la temporada.',
+  },
+  deadline: {
+    title: 'Cierre de mercado',
+    sub: (n: number) => `${n === 1 ? 'Un fichaje' : `${n} fichajes`} de última hora entre los que pelean por el título y los que venden.`,
+    back: (name: string) => `A cambio: ${name}`,
+    whatNow: 'Y ahora',
+    note: 'Los fichados juegan con su nuevo club desde esta misma jornada. Al final de la temporada, su línea cuenta para el club donde la acaben.',
+    continueHint: (week: number) => `Con el botón de arriba se juega la jornada ${week}.`,
+  },
+  midseason: {
+    stars: 'Jornada de Estrellas',
+    deadline: 'Cierre de mercado',
+    cursed: 'Jornada maldita',
   },
   progress: ['Liga', 'Finales Nacionales', 'Copa del Mundo', 'Semifinales', 'Gran Final', 'Gala', 'Mercado', 'Pretemporada'] as const,
   stage: {
@@ -268,6 +298,7 @@ export const ES = {
     weekTitle: (week: number) => `Semana ${week}`,
     keyLeague: 'Ligas nacionales',
     keyFinals: 'Finales y Copa del Mundo',
+    keyMidseason: 'Eventos de mitad de liga',
     keyWinter: 'Gala, mercado y pretemporada',
   },
   loading: 'Abriendo la crónica…',
@@ -278,8 +309,9 @@ export const ES = {
     'world-group': 'Copa del Mundo · grupos',
     'world-semi': 'Semifinal de la Copa del Mundo',
     'grand-final': 'La Gran Final',
+    allstar: 'Jornada de Estrellas',
   } as Record<string, string>,
-  stageName: (week: number) => week <= 22 ? 'Liga nacional' : week === 23 ? 'Semifinales nacionales' : week === 24 ? 'Finales nacionales' : week === 25 ? 'Copa del Mundo · grupos' : week === 26 ? 'Semifinales mundiales' : week === 27 ? 'La Gran Final' : week === 28 ? 'Gala de premios' : week === 29 ? 'Mercado' : 'Pretemporada',
+  stageName: (week: number) => week === 11 ? 'Liga nacional · Jornada de Estrellas' : week === 15 ? 'Liga nacional · cierre de mercado' : week <= 22 ? 'Liga nacional' : week === 23 ? 'Semifinales nacionales' : week === 24 ? 'Finales nacionales' : week === 25 ? 'Copa del Mundo · grupos' : week === 26 ? 'Semifinales mundiales' : week === 27 ? 'La Gran Final' : week === 28 ? 'Gala de premios' : week === 29 ? 'Mercado' : 'Pretemporada',
 
   /* ---------------------------------------------------------------- the words of a match (glossary) */
   term: {
@@ -703,6 +735,7 @@ export const ES = {
     title: 'Lo que hay en juego',
     table: (nick: string, pos: number, pts: number) => `${nick}: ${pos}.º con ${pts} puntos`,
     knockout: 'Eliminatoria: quien pierda, se va a casa.',
+    exhibition: 'Exhibición: no hay puntos en juego, solo el orgullo de un país entero.',
     final: 'Final: el trofeo espera en el palco.',
     rivalry: (heat: number) => `Derbi de máxima rivalidad · temperatura ${heat}`,
     streak: (nick: string, n: number, kind: 'W' | 'L' | 'D') => kind === 'W' ? `${nick} llevan ${n} victorias seguidas` : kind === 'L' ? `${nick} encadenan ${n} derrotas` : `${nick} llevan ${n} empates seguidos`,

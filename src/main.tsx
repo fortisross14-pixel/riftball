@@ -14,6 +14,7 @@ import './styles/feedback.css';
 import './styles/nav.css';
 import './styles/celebrate.css';
 import './styles/legacy.css';
+import './styles/midseason.css';
 import './styles/perf.css';
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);

@@ -13,6 +13,7 @@ export function PreMatchCard({ m, home, away, compact = false }: { m: Match; hom
   const { world: w } = useGame();
   const stakes: string[] = [];
   if (m.phase === 'league') stakes.push(T.table(home.nickname, tablePosition(w, home), home.record.pts), T.table(away.nickname, tablePosition(w, away), away.record.pts));
+  else if (m.phase === 'allstar') stakes.push(T.exhibition);
   else stakes.push(m.phase === 'grand-final' || m.phase === 'regional-final' ? T.final : T.knockout);
   if (home.rival === away.id) stakes.push(T.rivalry(home.rivalHeat));
   for (const t of [home, away]) { const s = streakOf(t); if (s) stakes.push(T.streak(t.nickname, s.n, s.kind)); }

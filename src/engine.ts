@@ -2,13 +2,14 @@ import { ATTR_KEYS, EMPTY_RECORD, EMPTY_STATS, RACES, REGIONS, ROLES } from './t
 import { chronicleOffseason, chronicleWeek, rebuildRecords } from './chronicle';
 import { addLife, holdHallVote, maybeLineage, nearMissStory } from './legacy';
 import { fatalText, isFatal, processDepartures, returnFromBeyond } from './beyond';
+import { allStarTeam, curseOn, midseasonAfterWeek, midseasonEnterWeek, midseasonOffseason, planCursedWeek } from './midseason';
 import { ANNIVERSARY, CURSE, clubIdentity } from './i18n/es-clubes';
 import { COMISIONADO, DRAGON, FAREWELL_STORY, LEGEND_STORY, MVP_STORY, NATIONAL_CHAMPS, RESULT_CLEAR, RESULT_CLOSE, RESULT_ROUT, STORM, STRIKE, TRANSFER, WORLD_CHAMPS, mascotOf, pickLine } from './i18n/es-cronica';
 import { RETIRED_FIRST_NAMES, APELLIDOS, APODOS_CLUB, APODOS_RASGO, APODOS_ROL, CIUDADES, EV, NOMBRES, PAISES, awardEs, filosofia, raza, rol } from './i18n/es-mundo';
 import type { OffseasonLog, WorldEvent, Attributes, GalaItem, Match, MatchEvent, Player, Race, Rarity, Role, SeasonStats, StatKey, Story, Team, World, StageState, ShowcaseId, MatchTeamStats, MatchPlayerStats, MatchDrive, MatchReport } from './types';
 
 /** A 30-week Chronicle calendar. These numbers are intentionally exported so UI and jump controls cannot drift from the engine. */
-export const SEASON = { LEAGUE_END:22, NATIONAL_SEMI:23, NATIONAL_FINAL:24, WORLD_GROUPS:25, WORLD_SEMI:26, WORLD_FINAL:27, AWARDS:28, MARKET:29, NEW_SEASON:30 } as const;
+export const SEASON = { ALL_STARS:11, DEADLINE:15, LEAGUE_END:22, NATIONAL_SEMI:23, NATIONAL_FINAL:24, WORLD_GROUPS:25, WORLD_SEMI:26, WORLD_FINAL:27, AWARDS:28, MARKET:29, NEW_SEASON:30 } as const;
 
 /** Save format version. Bumped whenever a saved world needs migrating. */
 export const CURRENT_VERSION=6;
@@ -249,7 +250,7 @@ function announceWorldEvents(w:World){
  }
 }
 /** True when goblin substitutes are refereeing this match. */
-const refereeStrike=(w:World,m:Match)=>!!w.worldEvents?.some(e=>e.kind==='strike'&&e.season===m.season&&e.week===m.week&&e.region===m.region);
+const refereeStrike=(w:World,m:Match)=>curseOn(w,m)==='strike'||!!w.worldEvents?.some(e=>e.kind==='strike'&&e.season===m.season&&e.week===m.week&&e.region===m.region);
 function seedSchedule(w:World){
  for (const team of w.teams){team.record=EMPTY_RECORD();team.form=[];}
  for(let r=0;r<4;r++){
@@ -267,6 +268,7 @@ function seedSchedule(w:World){
   }
  }
  planWorldEvents(w);
+ planCursedWeek(w);
 }
 export function createWorld(seed=2026):World {
  const w:World={version:CURRENT_VERSION,seed,rng:seed>>>0,season:1,week:1,teams:[],players:[],matches:[],news:[],trophies:[],awards:[],storylines:[],records:[],retired:[],history:[],serial:0,totalGames:0,lastUpdated:Date.now()};
@@ -301,7 +303,7 @@ export function addStory(w:World,kind:Story['kind'],title:string,body:string,tea
  if(w.news.length>450)w.news.length=450;
  return story;
 }
-export function getTeam(w:World,id:string):Team {return w.teams.find(t=>t.id===id)!;}
+export function getTeam(w:World,id:string):Team {return (w.teams.find(t=>t.id===id)??allStarTeam(w,id))!;}
 // Player lookup by id. Rebuilt whenever the active player list is replaced or changes size.
 const playerIndex=new WeakMap<Player[],{size:number;byId:Map<string,Player>}>();
 function activeById(w:World):Map<string,Player>{
@@ -310,7 +312,7 @@ function activeById(w:World):Map<string,Player>{
  return entry.byId;
 }
 export function getPlayer(w:World,id:string):Player|undefined {return activeById(w).get(id)||w.retired.find(p=>p.id===id);}
-export function teamRoster(w:World,t:Team):Player[] { const byId=activeById(w);return t.roster.map(id=>byId.get(id)).filter((p):p is Player=>!!p); }
+export function teamRoster(w:World,t:Team):Player[] { if(t.cast)return t.cast; const byId=activeById(w);return t.roster.map(id=>byId.get(id)).filter((p):p is Player=>!!p); }
 export function lineup(w:World,t:Team):Player[]{
  const roster=teamRoster(w,t),healthy=roster.filter(p=>p.injury===0);const injured=roster.filter(p=>p.injury>0).sort((a,b)=>a.injury-b.injury);const pool=healthy.length>=8?healthy:[...healthy,...injured];const chosen:Player[]=[];
  const requirements:Role[]=['Bastion','Bastion','Breaker','Breaker','Runner','Thrower','Raider','Trickster'];
@@ -393,7 +395,7 @@ export function simulateMatch(w:World,m:Match){
 
  const knockout=m.phase!=='league';
  // A small home edge that grows with the crowd (and its favourite players). The Grand Final is played on neutral ground.
- const homeEdge=m.phase==='grand-final'?0:.2+home.fanbase*.01+count(homeLine,'Fan Favorite')*.4+(clubTrait(home)==='fortress'?1.2:0);
+ const homeEdge=m.phase==='grand-final'||m.phase==='allstar'?0:.2+home.fanbase*.01+count(homeLine,'Fan Favorite')*.4+(clubTrait(home)==='fortress'?1.2:0);
  const final=m.phase==='regional-final'||m.phase==='world-semi'||m.phase==='grand-final';
  // Club trait "Malditos en finales": in finals the other side plays a little better.
  const cursedBoost=(s:number)=>final&&clubTrait(sides[1-s])==='cursed'?1.5:0;
@@ -407,7 +409,7 @@ export function simulateMatch(w:World,m:Match){
  const shape=lines.map((l,s)=>({read:mean(l,'positioning','awareness')+Math.min(3,count(l,'Tactician')*1.5)+profiles[s].defense,wall:mean(l.filter(p=>p.role==='Bastion'||p.role==='Breaker'),'strength','blocking')+profiles[s].defense}));
  // Tempo: fast teams play more drives and tire everyone out.
  const tempo=profiles[0].tempo+profiles[1].tempo;
- const possessions=int(w,12,16)+Math.round(tempo)+0,first=int(w,0,1);const spark=[2,2];let minute=0;
+ const possessions=int(w,12,16)+Math.round(tempo)+0,first=int(w,0,1);const curse=curseOn(w,m),spark=curse==='surge'?[3,3]:[2,2];let minute=0;
  const fresh=new Set<string>(); // players who used Second Wind
  const spentAbility=new Set<string>(); // one active signature activation per player per match
  // Ultimates: one charge per athlete per match, separate from the team's two Spark charges.
@@ -418,6 +420,8 @@ export function simulateMatch(w:World,m:Match){
  const sparkEvent=(s:number,p:Player,text:string,x:number)=>{spark[s]--;spentAbility.add(p.id);teamStat(s,'sparks');pStat(p,'sparks');addXp(p,5);event(m,minute,'spark',sides[s].id,p,EV.spark(p.ability,text),score[0],score[1],x);};
  // Injuries respect Iron Will, Reckless and the Ironhide ability.
  const hurt=(p:Player,min:number,max:number,text:string,x:number)=>{
+  // Nobody gets hurt in an exhibition: the stars are on loan from their clubs.
+  if(m.phase==='allstar')return;
   const s=sideOf(p);
   if(p.ability==='Ironhide'&&spark[s]>0&&!spentAbility.has(p.id)){sparkEvent(s,p,EV.ironhide(p.name),x);return;}
   const weeks=Math.max(1,int(w,min,max)-(has(p,'Iron Will')?1:0));
@@ -425,7 +429,8 @@ export function simulateMatch(w:World,m:Match){
   if(isFatal(w,m,p,weeks,minute)){p.injury=99;addStat(p,'injuries');teamStat(s,'injuries');m.events.push({minute,kind:'injury',teamId:sides[s].id,playerId:p.id,text:fatalText(p.name),homeScore:score[0],awayScore:score[1],x:clamp(x,4,96),fatal:true});return;}
   p.injury=Math.max(p.injury,weeks);if(weeks>=4)addLife(w,p,'injury',{n:weeks});addStat(p,'injuries');teamStat(s,'injuries');event(m,minute,'injury',sides[s].id,p,text,score[0],score[1],x);
  };
- const injuryRisk=(p:Player)=>has(p,'Iron Will')?.4:has(p,'Reckless')?1.5:1;
+ // A Blood Moon week makes every match more dangerous (v0.7 §7).
+ const injuryRisk=(p:Player)=>(has(p,'Iron Will')?.4:has(p,'Reckless')?1.5:1)*(curse==='bloodmoon'?1.6:1);
  for(let drive=0;drive<possessions;drive++){
   rotate(0,drive);rotate(1,drive);
   const side=(drive+first)%2,attack=sides[side],defend=sides[1-side],off=lines[side],deff=lines[1-side],plan=profiles[side],defPlan=profiles[1-side];
@@ -578,7 +583,9 @@ export function simulateMatch(w:World,m:Match){
  // Very rare draw-breaker only in knockout games.
  if(knockout&&score[0]===score[1]){const fav=strengths[0]+int(w,-20,20)>strengths[1]+int(w,-20,20)?0:1;score[fav]+=5;teamStat(fav,'breaches');const finisher=pickWeighted(w,lines[fav],p=>CARRY[p.role]+(has(p,'Clutch Performer')?3:0));addStat(finisher,'breaches');pStat(finisher,'breaches');report.drives.push({index:report.drives.length+1,teamId:sides[fav].id,startMinute:33,endMinute:34,startX:50,endX:90,plays:1,firstDowns:0,yards:40,points:5,result:'overtime',scorerId:finisher.id});teamStat(fav,'possessions');teamStat(fav,'plays');teamStat(fav,'runAttempts');pStat(finisher,'rushAttempts');pStat(finisher,'yards',40);teamStat(fav,'rushingYards',40);teamStat(fav,'yards',40);event(m,34,'breach',sides[fav].id,finisher,EV.overtime(finisher.name),score[0],score[1],95);}
  m.homeScore=score[0];m.awayScore=score[1];m.report=report;w.totalGames++;if(score[0]!==score[1])m.winner=score[0]>score[1]?m.home:m.away;
- for(const id of used){const p=getPlayer(w,id);if(p){addStat(p,'games');addXp(p,int(w,10,20));}}
+ // An exhibition counts for nothing in the athletes' numbers: their copies played it.
+ const exhibition=m.phase==='allstar';
+ if(!exhibition)for(const id of used){const p=getPlayer(w,id);if(p){addStat(p,'games');addXp(p,int(w,10,20));}}
  if(m.phase==='league')recordResult(w,m);
  rivalryResult(w,m);
  finalsResult(w,m);
@@ -588,10 +595,10 @@ export function simulateMatch(w:World,m:Match){
   entry.impact=entry.breaches*12+entry.assists*7+entry.gates*5+entry.yards*.045+entry.passingYards*.025+entry.tackles*.7+entry.blocks*.35+entry.interceptions*9+entry.knockouts*5+entry.sparks*3-entry.turnovers*6;
  }
  const matchMvp=Object.values(report.players).sort((a,b)=>b.impact-a.impact)[0];
- if(matchMvp){ const p=getPlayer(w,matchMvp.playerId); if(p){ addStat(p,'mvp'); p.fame+=2+(m.phase==='league'?0:3); m.mvpId=p.id; } }
+ if(matchMvp){ const p=getPlayer(w,matchMvp.playerId); if(p){ if(exhibition)p.fame+=2;else{addStat(p,'mvp'); p.fame+=2+(m.phase==='league'?0:3);} m.mvpId=p.id; } }
  // A close game won by a side that used an ultimate was decided by it.
  const winSide=m.winner===m.home?0:m.winner===m.away?1:-1;
- if(winSide>=0&&Math.abs(score[0]-score[1])<=7){const use=[...ultUses].reverse().find(u=>u.side===winSide);if(use){m.decidedBy=use.playerId;const hero=getPlayer(w,use.playerId);if(hero){addStat(hero,'decisive');addLife(w,hero,'decisive',{ref:hero.teamId===m.home?m.away:m.home,text:m.phase});}}}
+ if(winSide>=0&&Math.abs(score[0]-score[1])<=7){const use=[...ultUses].reverse().find(u=>u.side===winSide);if(use){m.decidedBy=use.playerId;const hero=exhibition?undefined:getPlayer(w,use.playerId);if(hero){addStat(hero,'decisive');addLife(w,hero,'decisive',{ref:hero.teamId===m.home?m.away:m.home,text:m.phase});}}}
  report.winner=m.winner;
  settlePrediction(w,m);
 }
@@ -736,6 +743,7 @@ function offseason(w:World){
  for(const t of w.teams){const count=Math.max(0,15-t.roster.length);for(let i=0;i<count;i++){const role=ROLES.filter(role=>teamRoster(w,t).filter(p=>p.role===role).length<2)[0]||pick(w,ROLES);const p=createPlayer(w,t,role,true);w.players.push(p);t.roster.push(p.id);log.rookies.push(p.id);maybeLineage(w,p);}}
  // Compact long-term history, keep recent seasons full and all finals.
  w.matches=w.matches.filter(m=>m.season>=w.season-2||m.phase==='grand-final'||m.phase==='regional-final');
+ midseasonOffseason(w);
  // Predictions are kept only while their match is.
  if(w.predictions){const kept=new Set(w.matches.map(m=>m.id));for(const id of Object.keys(w.predictions))if(!kept.has(id))delete w.predictions[id];}
  w.news=w.news.slice(0,450);
@@ -776,8 +784,12 @@ export function resolveMatch(w:World,id:string):World { const m=w.matches.find(x
 // every showcase fixture has been played and every award revealed.
 export const SHOWCASE_WEEKS:Record<number,ShowcaseId>={[SEASON.NATIONAL_FINAL]:'national-finals',[SEASON.WORLD_GROUPS]:'world-groups',[SEASON.WORLD_SEMI]:'world-semis',[SEASON.WORLD_FINAL]:'grand-final'};
 export class StageBlockedError extends Error{constructor(message:string){super(message);this.name='StageBlockedError';}}
-function stageKindOf(week:number):StageState['kind']{
+function stageKindOf(w:World,week:number):StageState['kind']{
  if(SHOWCASE_WEEKS[week])return 'showcase';
+ // Midseason events (v0.7 §7) stop the calendar only when this season has them (old saves may not).
+ if(week===SEASON.ALL_STARS&&w.allStars?.some(a=>a.season===w.season))return 'showcase';
+ if(week===SEASON.DEADLINE&&w.deadline?.season===w.season)return 'deadline';
+ if(w.cursed?.some(c=>c.season===w.season&&c.week===week))return 'cursed';
  if(week===SEASON.AWARDS)return 'awards';
  if(week===SEASON.MARKET)return 'market';
  if(week===SEASON.NEW_SEASON)return 'preseason';
@@ -795,18 +807,19 @@ export function galaItems(w:World):GalaItem[]{
 }
 /** Set up the stage for the week the world has just entered. The gala's awards are decided on arrival. */
 function enterWeek(w:World){
- const kind=stageKindOf(w.week);
+ const kind=stageKindOf(w,w.week);
  if(kind==='awards'&&!w.awards.some(a=>a.season===w.season))annualAwards(w);
  announceWorldEvents(w);
- w.stage={season:w.season,week:w.week,kind,showcase:SHOWCASE_WEEKS[w.week],introSeen:false,revealed:0,total:kind==='awards'?galaItems(w).length:0};
+ w.stage={season:w.season,week:w.week,kind,showcase:kind==='showcase'?SHOWCASE_WEEKS[w.week]??'all-stars':undefined,introSeen:false,revealed:0,total:kind==='awards'?galaItems(w).length:0};
 }
 /** The current stage, rebuilt if the save predates stages or the stored one is stale. */
 export function currentStage(w:World):StageState{
  if(!w.stage||w.stage.season!==w.season||w.stage.week!==w.week)enterWeek(w);
  return w.stage!;
 }
-export const currentFixtures=(w:World)=>matchesIn(w,w.week);
-export const pendingFixtures=(w:World)=>matchesIn(w,w.week).filter(m=>m.homeScore===null);
+/** The matches the current stage is about: the exhibitions on the Day of Stars, otherwise the whole week. */
+export const currentFixtures=(w:World)=>currentStage(w).showcase==='all-stars'?matchesIn(w,w.week,'allstar'):matchesIn(w,w.week);
+export const pendingFixtures=(w:World)=>currentFixtures(w).filter(m=>m.homeScore===null);
 /** Showcases are complete when every fixture is played; the gala when every award is revealed. */
 export function isStageComplete(w:World):boolean{
  const stage=currentStage(w);
@@ -823,8 +836,11 @@ export const isEventStage=(w:World)=>currentStage(w).kind!=='league';
 export function advanceOneWeek(w:World):World {
  const stage=currentStage(w);
  if(!isStageComplete(w))throw new StageBlockedError(stage.kind==='awards'?'Aún quedan premios por revelar en la Gala.':`Aún quedan ${pendingFixtures(w).length} partidos por jugar en este evento.`);
- const week=w.week;const fixtures=matchesIn(w,week);
- for(const m of fixtures)simulateMatch(w,m);
+ const week=w.week;const all=matchesIn(w,week);
+ for(const m of all)simulateMatch(w,m);
+ // Exhibitions stay out of the week's chronicle, headlines and feuds; they get their own stories.
+ const fixtures=all.filter(m=>m.phase!=='allstar');
+ midseasonAfterWeek(w,week);
  processDepartures(w);
  if(week<=SEASON.WORLD_FINAL&&fixtures.length)pickHeadline(w,fixtures);
  if(week===SEASON.LEAGUE_END)setupRegional(w);
@@ -843,6 +859,7 @@ export function advanceOneWeek(w:World):World {
  else w.week++;
  // Injuries heal as the new week begins, before any of its fixtures can be played.
  for(const p of w.players)if(p.injury>0)p.injury--;
+ midseasonEnterWeek(w);
  enterWeek(w);
  w.lastUpdated=Date.now();return w;
 }

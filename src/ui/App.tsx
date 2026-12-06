@@ -77,7 +77,8 @@ export default function App() {
   const ctx = useMemo<Game | null>(() => {
     const w = game.world;
     if (!w) return null;
-    const teams = new Map(w.teams.map((t) => [t.id, t] as const));
+    // The Day of Stars selections resolve like clubs, so their matches show everywhere a match can.
+    const teams = new Map(w.teams.concat((w.allStars ?? []).flatMap((a) => a.teams)).map((t) => [t.id, t] as const));
     const players = new Map(w.players.concat(w.retired).map((p) => [p.id, p] as const));
     return {
       world: w,

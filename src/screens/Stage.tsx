@@ -11,6 +11,8 @@ import { AthleteName, Blank, FormPips, HouseName } from '../ui/bits';
 import { Confetti, CountingText } from '../ui/Celebrate';
 import { ES, ROLE_ES, RECORD_STAT_ES, SHOWCASE_STAKE, SHOWCASE_TITLE, acceptanceQuote, awardName, championJoke, countryName, farewellLine, hypeLine } from '../i18n/es';
 import type { GalaItem, Match, Player, ShowcaseId, Team, World } from '../types';
+import { allStarsOf, cursedOf, deadlineOf } from '../midseason';
+import { CURSED_EFFECT, CURSED_NAME, CURSED_STORY } from '../i18n/es-midseason';
 
 /** The event page: whatever the calendar's current stage needs the player to do. */
 export function StageScreen() {
@@ -20,6 +22,8 @@ export function StageScreen() {
   if (stage.kind === 'awards') return <Gala />;
   if (stage.kind === 'market') return <Market />;
   if (stage.kind === 'preseason') return <Preseason />;
+  if (stage.kind === 'deadline') return <Deadline />;
+  if (stage.kind === 'cursed') return <CursedWeekPage />;
   return (
     <div className="spread stage-page">
       <section className="page verso">
@@ -62,6 +66,7 @@ function ShowcaseIntro({ id }: { id: ShowcaseId }) {
       <div className={`showcase-matchups count-${pairs.length}`}>
         {pairs.map(([h, a], i) => <Matchup key={`${h}-${a}-${i}`} home={getTeam(w, h)} away={getTeam(w, a)} label={id === 'world-groups' ? ES.stage.group(i) : undefined} />)}
       </div>
+      {id === 'all-stars' && <AllStarStrip />}
       <p className="showcase-hype">{hypeLine(id, `${w.season}-${w.week}`)}</p>
       <p className="showcase-voice">{pickLine(GRIMBALDO_LINES, `${w.seed}-${w.season}-${w.week}`)}</p>
       <button type="button" className="gilt-button showcase-go" disabled={busy || locked} onClick={dismissIntro}>{ES.stage.introGo}</button>
@@ -93,17 +98,23 @@ function Matchup({ home, away, label }: { home: Team; away: Team; label?: string
 
 function MatchupSide({ team }: { team: Team }) {
   const { world: w } = useGame();
-  const star = keyPlayer(w, team);
+  // A selection's star is the fans' favourite; a club's, its best starter.
+  const voted = team.cast ? allStarsOf(w)?.votes.filter((v) => v.selectionId === team.id).sort((a, b) => b.votes - a.votes)[0] : undefined;
+  const star = voted ? team.cast!.find((p) => p.id === voted.playerId) : keyPlayer(w, team);
   return (
     <div className="matchup-side">
       <Shield team={team} size={84} />
       <strong className="matchup-name">{team.nickname}</strong>
-      <span className="matchup-city">{team.city} · {countryName(team.region)}</span>
-      <span className="matchup-form"><small>{ES.stage.form}</small>{team.form.length ? <FormPips team={team} /> : <em>{ES.stage.noForm}</em>}</span>
+      {team.cast
+        ? <span className="matchup-city">{ES.allstars.selection(team.cast.length)}</span>
+        : <>
+          <span className="matchup-city">{team.city} · {countryName(team.region)}</span>
+          <span className="matchup-form"><small>{ES.stage.form}</small>{team.form.length ? <FormPips team={team} /> : <em>{ES.stage.noForm}</em>}</span>
+        </>}
       {star && (
         <span className="matchup-star">
           <Portrait player={star} house={houseColours(team)} size={44} />
-          <span><small>{ES.stage.keyPlayer}</small><AthleteName player={star} /> <em>{ROLE_ES[star.role]} · {star.rating}</em></span>
+          <span><small>{voted ? ES.allstars.mostVoted(voted.votes) : ES.stage.keyPlayer}</small><AthleteName player={star} /> <em>{ROLE_ES[star.role]} · {star.rating}</em></span>
         </span>
       )}
     </div>
@@ -200,6 +211,7 @@ function ShowcaseResults({ id, fixtures }: { id: ShowcaseId; fixtures: Match[] }
       </div>
     );
   }
+  if (id === 'all-stars') return <AllStarResults fixtures={fixtures} />;
   if (id === 'world-semis') {
     const names = fixtures.map((m) => team(m.winner!)?.nickname).filter(Boolean).join(' y ');
     return (
@@ -319,6 +331,106 @@ function GalaCard({ item, fresh }: { item: GalaItem; fresh: boolean }) {
         <q className="gala-quote">{acceptanceQuote(p.trait, `${w.season}-${p.id}-${title}`).replace(/[«»]/g, '')}</q>
       </div>
     </li>
+  );
+}
+
+/* ------------------------------------------------------------ midseason events (v0.7 §7) */
+
+/** Under the Day of Stars intro: who the fans voted for, and who kicks in the Gate Contest. */
+function AllStarStrip() {
+  const { world: w, player } = useGame();
+  const event = allStarsOf(w);
+  if (!event) return null;
+  const kickers = event.contest.map((c) => player(c.playerId)).filter((p): p is Player => !!p);
+  return (
+    <div className="allstar-strip">
+      <p><b>{ES.allstars.votesTitle}:</b> {ES.allstars.votesTotal(event.votes.reduce((n, v) => n + v.votes, 0))}</p>
+      <p><b>{ES.allstars.contestTitle}:</b> {kickers.map((p) => p.name).join(', ')}</p>
+    </div>
+  );
+}
+
+/** After the exhibitions: the scores, the contest podium and the fans' most voted. */
+function AllStarResults({ fixtures }: { fixtures: Match[] }) {
+  const { world: w, team, player } = useGame();
+  const event = allStarsOf(w);
+  const top = [...(event?.votes ?? [])].sort((a, b) => b.votes - a.votes).slice(0, 5);
+  return (
+    <div className="stage-results">
+      <Confetti fireKey={`allstars-${w.seed}-${w.season}`} count={50} colours={['#e2b33c', '#fff4d6', '#a3271c', '#1f5f6b']} />
+      <h2 className="page-head small">{ES.stage.resultsTitle}</h2>
+      <ul className="allstar-votes">
+        {fixtures.map((m) => {
+          const mvp = m.mvpId ? player(m.mvpId) : undefined;
+          return <li key={m.id}><span><HouseName team={team(m.home)} size={24} /> {m.homeScore} – {m.awayScore} <HouseName team={team(m.away)} size={24} /></span><small>{mvp ? ES.allstars.mvp(mvp.name) : ''}</small></li>;
+        })}
+      </ul>
+      <h2 className="page-head small spaced">{ES.allstars.contestTitle}</h2>
+      <ol className="allstar-contest">
+        {(event?.contest ?? []).map((c) => { const p = player(c.playerId); return p ? <li key={c.playerId}><span><AthleteName player={p} /> <small>{countryName(c.region)}</small></span><b>{ES.allstars.points(c.score)}</b></li> : null; })}
+      </ol>
+      <h2 className="page-head small spaced">{ES.allstars.votesTitle}</h2>
+      <ol className="allstar-votes">
+        {top.map((v) => { const p = player(v.playerId); return p ? <li key={v.playerId}><span><AthleteName player={p} /> <small>{team(v.selectionId)?.nickname}</small></span><b>{v.votes.toLocaleString('es-ES')}</b></li> : null; })}
+      </ol>
+      <p className="aside-note">{ES.allstars.continueHint}</p>
+    </div>
+  );
+}
+
+/** Week 15: the market deadline's deals, with the story of each. */
+function Deadline() {
+  const { world: w, player, team } = useGame();
+  const deals = deadlineOf(w)?.deals ?? [];
+  const storyOf = (id: string) => w.news.find((s) => s.season === w.season && s.kind === 'transfer' && s.playerId === id && s.title.startsWith('CIERRE'));
+  return (
+    <div className="spread stage-page">
+      <section className="page verso">
+        <h1 className="folio-title">{ES.deadline.title}</h1>
+        <p className="folio-sub">{ES.deadline.sub(deals.length)}</p>
+        <ul className="deadline-deals">
+          {deals.map((d) => {
+            const p = player(d.playerId), back = player(d.backId), story = storyOf(d.playerId);
+            return (
+              <li key={d.playerId} className="deadline-deal">
+                <span className="deal-move">{p && <AthleteName player={p} />} <small>{p && `${ROLE_ES[p.role]} · ${p.rating}`}</small> <HouseName team={team(d.from)} size={22} /> → <HouseName team={team(d.to)} size={22} /></span>
+                {back && <p className="deal-back">{ES.deadline.back(back.name)}</p>}
+                {story && <p>{story.body}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section className="page recto">
+        <h2 className="page-head small">{ES.deadline.whatNow}</h2>
+        <p>{ES.deadline.note}</p>
+        <p className="aside-note">{ES.deadline.continueHint(w.week)}</p>
+      </section>
+    </div>
+  );
+}
+
+/** The cursed week: what has fallen on the world, and what it does to every match. */
+function CursedWeekPage() {
+  const { world: w } = useGame();
+  const c = cursedOf(w);
+  if (!c) return null;
+  return (
+    <div className="spread stage-page">
+      <section className="page verso">
+        <h1 className="folio-title">{ES.midseason.cursed}</h1>
+        <p className="folio-sub">{ES.stage.weekLabel(w.season, w.week)}</p>
+        <div className={`cursed-card kind-${c.kind}`}>
+          <h2 className="page-head small">{CURSED_NAME[c.kind]}</h2>
+          <p>{CURSED_STORY[c.kind](c.week)}</p>
+          <p className="cursed-effect">{CURSED_EFFECT[c.kind]}</p>
+        </div>
+      </section>
+      <section className="page recto">
+        <p className="showcase-voice">{pickLine(GRIMBALDO_LINES, `curse-${w.seed}-${w.season}`)}</p>
+        <p className="aside-note">{ES.deadline.continueHint(w.week)}</p>
+      </section>
+    </div>
   );
 }
 

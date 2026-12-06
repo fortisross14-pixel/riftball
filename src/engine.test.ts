@@ -32,7 +32,7 @@ test('A full season has national and world champions and advances into the next 
 });
 
 test('Scoring and player injuries remain within POC calibration limits',()=>{
- const w=createWorld(763);for(let i=0;i<22;i++)advanceOneWeek(w);
+ const w=createWorld(763);for(let i=0;i<22;i++)advanceWeekAuto(w); // the Day of Stars (week 11) is auto-played
  const games=w.matches.filter(m=>m.phase==='league'&&m.homeScore!==null);
  const avg=games.reduce((n,m)=>n+(m.homeScore??0)+(m.awayScore??0),0)/games.length;
  assert.ok(avg>20&&avg<55,`average score: ${avg}`);
@@ -45,13 +45,13 @@ test('Rivalries are mutual, regional and nearly all distinct, and heat responds 
  for(const t of w.teams){const r=getTeam(w,t.rival);assert.equal(r.rival,t.id);assert.equal(r.region,t.region);assert.notEqual(r.id,t.id);assert.equal(r.rivalHeat,t.rivalHeat);}
  assert.ok(new Set(w.teams.map(t=>t.rival)).size>=48);
  const before=w.teams.reduce((s,t)=>s+t.rivalHeat,0);
- for(let i=0;i<22;i++)advanceOneWeek(w);
+ for(let i=0;i<22;i++)advanceWeekAuto(w); // the Day of Stars (week 11) is auto-played
  assert.ok(w.teams.reduce((s,t)=>s+t.rivalHeat,0)>before);
  assert.ok(w.teams.some(t=>t.rivalRecord.w+t.rivalRecord.d+t.rivalRecord.l>=2));
 });
 
 test('Home advantage is small: league home win rate stays between 45% and 58%',()=>{
- const w=createWorld(4242);for(let i=0;i<22;i++)advanceOneWeek(w);
+ const w=createWorld(4242);for(let i=0;i<22;i++)advanceWeekAuto(w); // the Day of Stars (week 11) is auto-played
  const games=w.matches.filter(m=>m.phase==='league'&&m.homeScore!==null);
  const rate=games.filter(m=>m.homeScore!>m.awayScore!).length/games.length;
  assert.ok(rate>.45&&rate<.58,`home win rate ${rate}`);
@@ -65,7 +65,7 @@ test('Every trait, ability and philosophy is described, and every club uses a kn
 });
 
 test('Spark abilities and penalties happen in real matches and name what happened',()=>{
- const w=createWorld(5);for(let i=0;i<22;i++)advanceOneWeek(w);
+ const w=createWorld(5);for(let i=0;i<22;i++)advanceWeekAuto(w); // the Day of Stars (week 11) is auto-played
  const events=w.matches.filter(m=>m.homeScore!==null).flatMap(m=>m.events);
  const sparks=events.filter(e=>e.kind==='spark');
  const used=new Set<string>();
@@ -75,7 +75,7 @@ test('Spark abilities and penalties happen in real matches and name what happene
 });
 
 test('Iron Will athletes are injured less often than Reckless ones',()=>{
- const w=createWorld(77);for(let i=0;i<22;i++)advanceOneWeek(w);
+ const w=createWorld(77);for(let i=0;i<22;i++)advanceWeekAuto(w); // the Day of Stars (week 11) is auto-played
  const rate=(trait:string)=>{const ps=w.players.filter(p=>p.trait===trait);return ps.reduce((s,p)=>s+p.stats.injuries,0)/ps.length;};
  assert.ok(rate('Iron Will')<rate('Reckless'),`Iron Will ${rate('Iron Will')} vs Reckless ${rate('Reckless')}`);
 });

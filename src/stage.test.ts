@@ -7,7 +7,8 @@ import { RETIRED_FIRST_NAMES } from './i18n/es-mundo';
 // One world played up to the national semifinal week, shared (and cloned) by the tests below.
 let base: World | undefined;
 function atNationalSemis(): World {
-  if (!base) { base = createWorld(5150); while (base.week < SEASON.NATIONAL_SEMI) advanceOneWeek(base); }
+  // advanceWeekAuto plays the midseason Day of Stars on the way, like a player would.
+  if (!base) { base = createWorld(5150); while (base.week < SEASON.NATIONAL_SEMI) advanceWeekAuto(base); }
   return structuredClone(base);
 }
 
@@ -20,10 +21,24 @@ test('Every week has an explicit stage; league weeks advance freely', () => {
   assert.equal(w.stage?.week, 2);
 });
 
-test('Simulating to the next event stops at the National Finals intro without playing it', () => {
+test('Simulating to the next event stops at each midseason event, then at the National Finals intro without playing it', () => {
   const w = createWorld(5152);
   let weeks = 0;
-  do { advanceOneWeek(w); weeks++; } while (!isEventStage(w) && weeks < 40);
+  const toNextEvent = () => { do { advanceOneWeek(w); weeks++; } while (!isEventStage(w) && weeks < 40); };
+  toNextEvent();
+  // First stop: the Day of Stars, a showcase that blocks until its two exhibitions are played.
+  assert.equal(w.week, SEASON.ALL_STARS);
+  assert.equal(currentStage(w).showcase, 'all-stars');
+  assert.equal(currentStage(w).introSeen, false);
+  assert.ok(!isStageComplete(w));
+  for (const m of currentFixtures(w)) resolveMatch(w, m.id);
+  // Then the market deadline and the cursed week: stops, but they never block.
+  toNextEvent();
+  assert.equal(w.week, SEASON.DEADLINE);
+  assert.equal(currentStage(w).kind, 'deadline');
+  toNextEvent();
+  assert.equal(currentStage(w).kind, 'cursed');
+  toNextEvent();
   assert.equal(w.week, SEASON.NATIONAL_FINAL);
   const stage = currentStage(w);
   assert.equal(stage.kind, 'showcase');
