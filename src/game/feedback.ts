@@ -20,6 +20,8 @@ const SCORING = new Set<EventKind>(['breach', 'gate', 'aftershock']);
  * takes the lead is promoted to large: those are the moments people remember.
  */
 export function tierOf(e: MatchEvent, prev: MatchEvent | undefined, matchMinutes: number): Tier {
+  // A departure to the Beyond is always a big moment, whatever the score (v0.7 §6).
+  if (e.fatal) return 'large';
   const base = EVENT_TIER[e.kind] ?? 'small';
   if (base !== 'medium' && base !== 'small') return base;
   if (!SCORING.has(e.kind) || matchMinutes <= 0 || e.minute < matchMinutes * 0.75) return base;

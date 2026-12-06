@@ -1,10 +1,11 @@
 import { ATTR_KEYS, EMPTY_RECORD, EMPTY_STATS, RACES, REGIONS, ROLES } from './types';
 import { chronicleOffseason, chronicleWeek, rebuildRecords } from './chronicle';
 import { addLife, holdHallVote, maybeLineage, nearMissStory } from './legacy';
+import { fatalText, isFatal, processDepartures, returnFromBeyond } from './beyond';
 import { ANNIVERSARY, CURSE, clubIdentity } from './i18n/es-clubes';
 import { COMISIONADO, DRAGON, FAREWELL_STORY, LEGEND_STORY, MVP_STORY, NATIONAL_CHAMPS, RESULT_CLEAR, RESULT_CLOSE, RESULT_ROUT, STORM, STRIKE, TRANSFER, WORLD_CHAMPS, mascotOf, pickLine } from './i18n/es-cronica';
 import { RETIRED_FIRST_NAMES, APELLIDOS, APODOS_CLUB, APODOS_RASGO, APODOS_ROL, CIUDADES, EV, NOMBRES, PAISES, awardEs, filosofia, raza, rol } from './i18n/es-mundo';
-import type { WorldEvent, Attributes, GalaItem, Match, MatchEvent, Player, Race, Rarity, Role, SeasonStats, StatKey, Story, Team, World, StageState, ShowcaseId, MatchTeamStats, MatchPlayerStats, MatchDrive, MatchReport } from './types';
+import type { OffseasonLog, WorldEvent, Attributes, GalaItem, Match, MatchEvent, Player, Race, Rarity, Role, SeasonStats, StatKey, Story, Team, World, StageState, ShowcaseId, MatchTeamStats, MatchPlayerStats, MatchDrive, MatchReport } from './types';
 
 /** A 30-week Chronicle calendar. These numbers are intentionally exported so UI and jump controls cannot drift from the engine. */
 export const SEASON = { LEAGUE_END:22, NATIONAL_SEMI:23, NATIONAL_FINAL:24, WORLD_GROUPS:25, WORLD_SEMI:26, WORLD_FINAL:27, AWARDS:28, MARKET:29, NEW_SEASON:30 } as const;
@@ -420,6 +421,8 @@ export function simulateMatch(w:World,m:Match){
   const s=sideOf(p);
   if(p.ability==='Ironhide'&&spark[s]>0&&!spentAbility.has(p.id)){sparkEvent(s,p,EV.ironhide(p.name),x);return;}
   const weeks=Math.max(1,int(w,min,max)-(has(p,'Iron Will')?1:0));
+  // Very rarely a serious injury is a departure to the Beyond (v0.7 §6); it is always an injury first.
+  if(isFatal(w,m,p,weeks,minute)){p.injury=99;addStat(p,'injuries');teamStat(s,'injuries');m.events.push({minute,kind:'injury',teamId:sides[s].id,playerId:p.id,text:fatalText(p.name),homeScore:score[0],awayScore:score[1],x:clamp(x,4,96),fatal:true});return;}
   p.injury=Math.max(p.injury,weeks);if(weeks>=4)addLife(w,p,'injury',{n:weeks});addStat(p,'injuries');teamStat(s,'injuries');event(m,minute,'injury',sides[s].id,p,text,score[0],score[1],x);
  };
  const injuryRisk=(p:Player)=>has(p,'Iron Will')?.4:has(p,'Reckless')?1.5:1;
@@ -697,7 +700,7 @@ function offseason(w:World){
  // Contract moves between clubs and rookie arrival.
   // Who played where this season, before any moves: that is the club the season line belongs to.
  const seasonTeam=new Map(w.players.map(p=>[p.id,p.teamId]));
- const log={season:w.season,retired:[] as string[],transfers:[] as {playerId:string;from:string;to:string}[],rookies:[] as string[]};w.offseasonLog=log;
+ const log:OffseasonLog={season:w.season,retired:[],transfers:[],rookies:[]};w.offseasonLog=log;
  // Champions get raided: a rich club of the same country buys the national champion's best player (a straight swap).
  // Stars still decide titles, but they change shirts, so no club wins its country forever.
  for(const champ of w.teams.filter(t=>w.trophies.some(x=>x.season===w.season&&x.teamId===t.id&&x.competition.endsWith(' CHAMPIONS')))){
@@ -727,6 +730,9 @@ function offseason(w:World){
  }
  for(const p of expired){p.retired=true;p.retiredSeason=w.season;log.retired.push(p.id);const vote=holdHallVote(w,p);w.retired.push(p);w.players=w.players.filter(x=>x.id!==p.id);const t=getTeam(w,p.teamId);t.roster=t.roster.filter(id=>id!==p.id);const fctx={name:p.name,seasons:p.seasons,breaches:p.career.breaches,titles:p.championships,fame:p.fame};if(vote?.inducted){const st=addStory(w,'milestone',`${p.name.toUpperCase()} ENTRA EN EL SALÓN DE LA FAMA CON EL ${vote.pct} % DE LOS VOTOS`,`${pickLine(LEGEND_STORY,storySeed(w,p.id))(fctx)} ${vote.quote}`,t.id,p.id,undefined,5);st.badge='HALL OF FAME';}else if(vote)nearMissStory(w,p,vote);else if(p.career.breaches>35||p.championships>=2)addStory(w,'milestone',`ADIÓS A ${p.name.toUpperCase()}`,pickLine(FAREWELL_STORY,storySeed(w,p.id))(fctx),t.id,p.id,undefined,3);}
  chronicleOffseason(w,expired);
+ // Someone may come back from the Beyond before the rookies fill the gaps (v0.7 §6).
+ log.departed=w.retired.filter(p=>p.beyond?.season===w.season).map(p=>p.id);
+ log.revenants=returnFromBeyond(w).map(p=>p.id);
  for(const t of w.teams){const count=Math.max(0,15-t.roster.length);for(let i=0;i<count;i++){const role=ROLES.filter(role=>teamRoster(w,t).filter(p=>p.role===role).length<2)[0]||pick(w,ROLES);const p=createPlayer(w,t,role,true);w.players.push(p);t.roster.push(p.id);log.rookies.push(p.id);maybeLineage(w,p);}}
  // Compact long-term history, keep recent seasons full and all finals.
  w.matches=w.matches.filter(m=>m.season>=w.season-2||m.phase==='grand-final'||m.phase==='regional-final');
@@ -819,6 +825,7 @@ export function advanceOneWeek(w:World):World {
  if(!isStageComplete(w))throw new StageBlockedError(stage.kind==='awards'?'Aún quedan premios por revelar en la Gala.':`Aún quedan ${pendingFixtures(w).length} partidos por jugar en este evento.`);
  const week=w.week;const fixtures=matchesIn(w,week);
  for(const m of fixtures)simulateMatch(w,m);
+ processDepartures(w);
  if(week<=SEASON.WORLD_FINAL&&fixtures.length)pickHeadline(w,fixtures);
  if(week===SEASON.LEAGUE_END)setupRegional(w);
  if(week===SEASON.NATIONAL_SEMI)setupRegionalFinals(w);

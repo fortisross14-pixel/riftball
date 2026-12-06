@@ -5,9 +5,11 @@ export type Rarity = 'Ordinary' | 'Professional' | 'Elite' | 'Extraordinary' | '
 export type StatKey = 'strength' | 'speed' | 'agility' | 'endurance' | 'handling' | 'passing' | 'tackling' | 'blocking' | 'positioning' | 'awareness' | 'composure' | 'arcana';
 export type Attributes = Record<StatKey, number>;
 export type SeasonStats = { games:number; breaches:number; assists:number; tackles:number; knockouts:number; interceptions:number; distance:number; rushingYards:number; passingYards:number; passes:number; gates:number; mvp:number; injuries:number; blocks:number; ultimates:number; decisive:number; };
-export type Player = { id:string; name:string; race:Race; role:Role; teamId:string; age:number; level:number; xp:number; rating:number; rarity:Rarity; potential:number; attrs:Attributes; trait:string; ability:string; injury:number; careerWear:number; stats:SeasonStats; career:SeasonStats; titles:number; championships:number; fame:number; portrait:number; portraitKey:string; nickname?:string; history?:SeasonLine[]; retired?:boolean; retiredSeason?:number; hallOfLegends?:boolean; seasons:number; life?:LifeEvent[]; lineage?:Lineage; hallVote?:HallVote; };
+export type Player = { id:string; name:string; race:Race; role:Role; teamId:string; age:number; level:number; xp:number; rating:number; rarity:Rarity; potential:number; attrs:Attributes; trait:string; ability:string; injury:number; careerWear:number; stats:SeasonStats; career:SeasonStats; titles:number; championships:number; fame:number; portrait:number; portraitKey:string; nickname?:string; history?:SeasonLine[]; retired?:boolean; retiredSeason?:number; hallOfLegends?:boolean; seasons:number; life?:LifeEvent[]; lineage?:Lineage; hallVote?:HallVote; beyond?:Beyond; };
 /** A moment in an athlete's life that the rest of the world does not keep (news fades; this does not). */
-export type LifeEvent = { season:number; week:number; kind:'injury'|'nickname'|'decisive'|'record'|'lineage'|'nemesis'|'hall'; ref?:string; n?:number; text?:string };
+/** A comic departure to the Beyond (v0.7 §6): when, for which club, in which match, and the season of the return. */
+export type Beyond = { season:number; week:number; teamId:string; matchId:string; rivalId:string; gone?:boolean; returnSeason?:number };
+export type LifeEvent = { season:number; week:number; kind:'injury'|'nickname'|'decisive'|'record'|'lineage'|'nemesis'|'hall'|'beyond'|'revenant'; ref?:string; n?:number; text?:string };
 /** A rookie descended from a retired great: same surname, same race. */
 export type Lineage = { ancestorId:string; relation:'child'|'grandchild' };
 /** The Hall of Fame vote on retirement: the share of the electors' votes (75 % gets in). */
@@ -19,7 +21,7 @@ export type MatchTeamStats = { possessions:number; plays:number; firstDowns:numb
 export type MatchPlayerStats = { ultimates:number; playerId:string; teamId:string; plays:number; rushAttempts:number; yards:number; passesAttempted:number; passesCompleted:number; passingYards:number; catches:number; breaches:number; assists:number; gates:number; tackles:number; blocks:number; interceptions:number; knockouts:number; turnovers:number; sparks:number; impact:number; };
 export type MatchDrive = { index:number; teamId:string; startMinute:number; endMinute:number; startX:number; endX:number; plays:number; firstDowns:number; yards:number; points:number; result:'breach'|'gate'|'miss'|'interception'|'fumble'|'downs'|'end'|'overtime'; scorerId?:string; };
 export type MatchReport = { version:1; teams:Record<string,MatchTeamStats>; players:Record<string,MatchPlayerStats>; drives:MatchDrive[]; starters:Record<string,string[]>; benchUsed:Record<string,string[]>; winner?:string; };
-export type MatchEvent = { minute:number; kind:EventKind; teamId:string; playerId?:string; targetId?:string; text:string; homeScore:number; awayScore:number; x:number; };
+export type MatchEvent = { minute:number; kind:EventKind; teamId:string; playerId?:string; targetId?:string; text:string; homeScore:number; awayScore:number; x:number; fatal?:boolean; };
 export type Match = { id:string; season:number; week:number; home:string; away:string; homeScore:number|null; awayScore:number|null; phase:'league'|'regional-semi'|'regional-final'|'world-group'|'world-semi'|'grand-final'; region:number; group?:number; events:MatchEvent[]; report?:MatchReport; winner?:string; mvpId?:string; seed:number; decidedBy?:string; };
 export type NewsKind = 'result' | 'milestone' | 'injury' | 'championship' | 'transfer' | 'prospect' | 'scandal' | 'roundup';
 export type Story = { id:string; season:number; week:number; kind:NewsKind; title:string; body:string; teamId?:string; playerId?:string; matchId?:string; importance:number; badge?:StoryBadge; storylineId?:string; };
@@ -37,7 +39,7 @@ export type StageKind = 'league' | 'showcase' | 'awards' | 'market' | 'preseason
 /** Progress through the current week's stage: `introSeen` for showcases, `revealed`/`total` for the awards gala. */
 export type StageState = { season:number; week:number; kind:StageKind; showcase?:ShowcaseId; introSeen:boolean; revealed:number; total:number; };
 /** What the last market did, for the pre-season summary. */
-export type OffseasonLog = { season:number; retired:string[]; transfers:{playerId:string; from:string; to:string}[]; rookies:string[]; };
+export type OffseasonLog = { season:number; retired:string[]; transfers:{playerId:string; from:string; to:string}[]; rookies:string[]; departed?:string[]; revenants?:string[]; };
 export type GalaItem =
   | { kind:'award'; award:string; playerId:string; teamId:string }
   | { kind:'record'; stat:RecordStat; scope:'season'|'career'; value:number; playerId:string; teamId:string };
@@ -53,6 +55,6 @@ export type StorylineKind = 'drought' | 'dynasty' | 'record' | 'rivalry' | 'last
 // A storyline is the Chronicle's memory: later stories can refer back to it through `memory` ("the heartbreak in Brineport").
 // subjects hold team ids, player ids, or `region:N`.
 export type Storyline = { id:string; kind:StorylineKind; subjects:string[]; startSeason:number; lastSeason:number; status:'active'|'resolved'; memory:string; data:Record<string,number|string>; };
-export type StoryBadge = 'DROUGHT' | 'DYNASTY' | 'RECORD' | 'RIVALRY' | 'UPSET' | 'PRODIGY' | 'LAST DANCE' | 'LINEAGE' | 'NEMESIS' | 'ANNIVERSARY' | 'HALL OF FAME';
+export type StoryBadge = 'DROUGHT' | 'DYNASTY' | 'RECORD' | 'RIVALRY' | 'UPSET' | 'PRODIGY' | 'LAST DANCE' | 'LINEAGE' | 'NEMESIS' | 'ANNIVERSARY' | 'HALL OF FAME' | 'BEYOND' | 'REVENANT';
 export type RecordStat = 'breaches' | 'tackles' | 'interceptions' | 'knockouts' | 'assists' | 'distance' | 'rushingYards' | 'passingYards' | 'mvp' | 'gates';
 export type RecordEntry = { stat:RecordStat; scope:'season'|'career'; value:number; playerId:string; playerName:string; teamId:string; season:number; since?:number; };

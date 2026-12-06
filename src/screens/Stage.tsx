@@ -344,6 +344,8 @@ function Preseason() {
   const moves = new Map<string, { playerId: string; from: string; to: string }>();
   for (const t of log?.transfers ?? []) { const seen = moves.get(t.playerId); moves.set(t.playerId, { playerId: t.playerId, from: seen?.from ?? t.from, to: t.to }); }
   const transfers = [...moves.values()].filter((t) => t.from !== t.to).map((t) => ({ ...t, p: player(t.playerId) })).filter((t) => t.p && !t.p.retired).sort((a, b) => b.p!.rating - a.p!.rating).slice(0, 8);
+  const departed = (log?.departed ?? []).map((id) => player(id)).filter((p): p is Player => !!p);
+  const revenants = (log?.revenants ?? []).map((id) => player(id)).filter((p): p is Player => !!p);
   const rookies = (log?.rookies ?? []).map((id) => player(id)).filter((p): p is Player => !!p && !p.retired).sort((a, b) => b.potential - a.potential).slice(0, 6);
   return (
     <div className="spread stage-page">
@@ -361,6 +363,22 @@ function Preseason() {
             ))}
           </ul>
         ) : <Blank>{ES.preseason.noneRetired}</Blank>}
+        {departed.length > 0 && (
+          <>
+            <h2 className="page-head small spaced">{ES.preseason.beyond}</h2>
+            <ul className="preseason-list">
+              {departed.map((p) => <li key={p.id}><AthleteName player={p} /> <small>{team(p.beyond!.teamId)?.nickname} · {ES.preseason.beyondNote}</small></li>)}
+            </ul>
+          </>
+        )}
+        {revenants.length > 0 && (
+          <>
+            <h2 className="page-head small spaced">{ES.preseason.revenants}</h2>
+            <ul className="preseason-list">
+              {revenants.map((p) => <li key={p.id}><AthleteName player={p} /> <small>{team(p.teamId)?.nickname} · {ES.preseason.revenantNote(p.beyond ? (p.beyond.returnSeason ?? w.season) - 1 - p.beyond.season : 0)}</small></li>)}
+            </ul>
+          </>
+        )}
       </section>
       <section className="page recto">
         <h2 className="page-head small">{ES.preseason.transfers}</h2>

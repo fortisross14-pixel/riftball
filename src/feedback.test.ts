@@ -29,6 +29,9 @@ test('Feedback: late scoring that ties or takes the lead is promoted to large', 
   assert.equal(tierOf(ev('aftershock', 36, 13, 6), ev('breach', 36, 12, 6), 40), 'small');
   assert.equal(tierOf(ev('knockout', 39, 0, 0), undefined, 40), 'medium');
   assert.equal(tierOf(ev('ultimate', 1, 0, 0), undefined, 40), 'ultimate');
+  // A departure to the Beyond is an injury that always takes the stage.
+  assert.equal(tierOf(ev('injury', 5, 0, 0), undefined, 40), 'small');
+  assert.equal(tierOf({ ...ev('injury', 5, 0, 0), fatal: true }, undefined, 40), 'large');
 });
 
 test('Feedback: reduced motion removes shake and hit-stop, reduced flashing swaps the flash for a tint', () => {

@@ -203,6 +203,10 @@ export const ES = {
     moved: (from: string, to: string) => `de ${from} a ${to}`,
     career: (seasons: number, breaches: number) => `${plural(seasons, 'temporada', 'temporadas')}, ${plural(breaches, 'brecha', 'brechas')}`,
     potential: (n: number) => `potencial ${n}`,
+    beyond: 'Al Más Allá',
+    beyondNote: 'abandonó este plano de existencia en pleno partido',
+    revenants: 'Vuelven del Más Allá',
+    revenantNote: (seasons: number) => `«el Retornado», tras ${plural(seasons, 'temporada', 'temporadas')} al otro lado`,
   },
   newSeason: {
     title: '¡Nueva temporada!',
@@ -300,7 +304,7 @@ export const ES = {
     news: 'Noticias del mundo',
     noNews: 'No hay más noticias. Los heraldos están descansando la voz.',
     kind: { result: 'resultado', milestone: 'hito', injury: 'lesión', championship: 'título', transfer: 'fichaje', prospect: 'promesa', scandal: 'escándalo', roundup: 'proclama' } as Record<string, string>,
-    badge: { DROUGHT: 'sequía', DYNASTY: 'dinastía', RECORD: 'récord', RIVALRY: 'derbi', UPSET: 'sorpresa', PRODIGY: 'promesa', 'LAST DANCE': 'último baile', LINEAGE: 'linaje', NEMESIS: 'enemigos íntimos', ANNIVERSARY: 'aniversario', 'HALL OF FAME': 'Salón de la Fama' } as Record<string, string>,
+    badge: { DROUGHT: 'sequía', DYNASTY: 'dinastía', RECORD: 'récord', RIVALRY: 'derbi', UPSET: 'sorpresa', PRODIGY: 'promesa', 'LAST DANCE': 'último baile', LINEAGE: 'linaje', NEMESIS: 'enemigos íntimos', ANNIVERSARY: 'aniversario', 'HALL OF FAME': 'Salón de la Fama', BEYOND: 'Más Allá', REVENANT: 'el Retornado' } as Record<string, string>,
     top: 'Los mejores clubes',
     topNote: 'Los seis mejores de los cuatro países.',
     stars: 'Atletas a seguir',
@@ -540,6 +544,7 @@ export const ES = {
     rating: 'valoración',
     roleRaceAge: (role: string, race: string, age: number) => `${role} ${race}, ${age} años`,
     nowRetired: ', ya retirado',
+    nowBeyond: ', ahora en el Más Allá',
     plays: 'Juega en ',
     played: 'Su último club: ',
     injured: (n: number) => `Lesionado: ${plural(n, 'semana', 'semanas')} más de baja.`,
@@ -777,6 +782,9 @@ export const ES = {
       ['Explora el mundo', 'Torneos, Atletas, Clubes, Estadísticas e Historia guardan cada dato. Pasa el cursor (o toca) las palabras subrayadas para ver qué significan. Ajustes está en el engranaje.'],
     ] as const,
   },
+  beyond: {
+    shout: '¡AL MÁS ALLÁ!',
+  },
   life: {
     title: (name: string) => `Vida de ${name}`,
     debut: (club: string) => `Debuta con ${club}`,
@@ -791,6 +799,10 @@ export const ES = {
     lineage: (grand: boolean, ancestor: string) => `${grand ? 'Nieto' : 'Hijo'} de la leyenda ${ancestor}`,
     nemesis: (rival: string) => `Nace su enemistad con ${rival}`,
     retire: (seasons: number) => `Se retira tras ${seasons} temporadas`,
+    beyond: (rival: string) => `Abandona este plano de existencia en pleno partido contra ${rival}`,
+    beyondRest: 'Descansa en el Más Allá. Dicen que entrena.',
+    beyondPlace: 'Más Allá',
+    revenant: (club: string) => `Vuelve del Más Allá como «el Retornado» y firma por ${club}`,
     hall: (pct: number) => pct >= 75 ? `Entra en el Salón de la Fama (${pct} %)` : `Se queda a las puertas del Salón de la Fama (${pct} %)`,
     family: 'Familia',
     enemies: 'Enemigos íntimos',
@@ -882,6 +894,7 @@ const EBANO: Record<string, readonly string[]> = {
   knockout: ['KO número {n}. La Dra. Plumilla ya va de camino.', 'Placaje de alto impacto. Lo anoto.', 'Alguien no se levanta. Anoto el minuto: {m}.', 'Choque registrado. El seguro médico, preocupado.'],
   interception: ['Robo. Cambio de posesión en el minuto {m}.', 'Pase interceptado. Ese riesgo no compensaba.', 'Robo número {n}. La posesión es un concepto frágil.', 'Lectura defensiva perfecta. Raro, pero perfecto.'],
   bigplay: ['Carrera larga. Muy por encima de la media.', 'Ganancia notable. La defensa, notablemente ausente.', 'Metros y metros. Mi cinta métrica no da para tanto.', 'Carrera larga en el minuto {m}. La anoto en rojo.'],
+  fatal: ['Abandono de este plano de existencia en el minuto {m}. No sé en qué columna anotarlo.', 'Baja definitiva. Bueno, «definitiva»: en esta liga ya veremos.', 'Consulto el reglamento: no hay sanción por irse al Más Allá. Lo compruebo dos veces.', 'Un jugador menos en este plano. El marcador sigue {s}, por respeto.'],
   ultimate: ['Definitiva activada. Probabilidad previa de este momento: ínfima. La anoto igualmente.', 'Una Definitiva en el minuto {m}. Mis modelos no contemplan esto. Mis modelos lloran.', 'Esto no sale en ninguna tabla. Lo voy a enmarcar.', 'Definitiva. Voy a tener que inventar una columna nueva.'],
 };
 const GRIMBALDO_ULTIMATE = ['¡POR LAS BARBAS DE MI ABUELO! ¡ESO ES UNA DEFINITIVA!', '¡Que paren el mundo! ¡He visto esto una vez en Pedravelo y casi me muero!', '¡Me he caído de la silla! ¡Que alguien me levante, que quiero verlo otra vez!', '¡ESO! ¡ESO! ¡No sé lo que ha sido, pero ESO!'];

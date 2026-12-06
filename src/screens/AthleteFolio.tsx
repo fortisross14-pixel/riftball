@@ -7,6 +7,7 @@ import { RoleGlyph } from '../art/Ornament';
 import { AthleteName, Blank, HouseName } from '../ui/bits';
 import { careerTimeline } from '../game/life';
 import { givenNameOf } from '../legacy';
+import { inBeyond } from '../beyond';
 import { RecordSeal } from '../ui/Celebrate';
 import { Term } from '../ui/Term';
 import { Shield } from '../art/Heraldry';
@@ -52,7 +53,7 @@ export function AthleteFolio({ id }: { id: string }) {
           <div className="athlete-heading">
             <h1 className="folio-title">{p.name}</h1>
             {p.nickname && <p className="athlete-nickname">«{p.nickname}»</p>}
-            <p className="athlete-line"><RoleGlyph role={p.role} size={24} /><span><b className={`rarity-word rarity-${p.rarity.toLowerCase()}`}><Term k="rarity">{rareza(p.rarity)}</Term></b> · {T.roleRaceAge(rol(p.role), raza(p.race).toLowerCase(), p.age)}</span>{p.retired ? T.nowRetired : ''}</p>
+            <p className="athlete-line"><RoleGlyph role={p.role} size={24} /><span><b className={`rarity-word rarity-${p.rarity.toLowerCase()}`}><Term k="rarity">{rareza(p.rarity)}</Term></b> · {T.roleRaceAge(rol(p.role), raza(p.race).toLowerCase(), p.age)}</span>{p.retired ? (inBeyond(p) ? T.nowBeyond : T.nowRetired) : ''}</p>
             <p className="athlete-house">{p.retired ? T.played : T.plays}<HouseName team={t} size={28} full /></p>
             {p.injury > 0 && <p className="athlete-injury">{T.injured(p.injury)}</p>}
           </div>
@@ -164,10 +165,10 @@ function LifeTimeline({ id }: { id: string }) {
           {rows.slice().reverse().map((r) => {
             const t = team(r.teamId);
             return (
-              <li key={r.season} className="life-season">
+              <li key={r.season} className={`life-season${r.beyond ? ' is-beyond' : ''}`}>
                 <div className="life-head">
                   <span className="yr">{ES.common.season(r.season)}{r.current ? ` · ${TL.current}` : ''}</span>
-                  <span className="tl-club">{t && <Shield team={t} size={20} />}{t?.nickname ?? '—'}</span>
+                  <span className="tl-club">{r.beyond ? L.beyondPlace : <>{t && <Shield team={t} size={20} />}{t?.nickname ?? '—'}</>}</span>
                   {r.line && <span className="tl-line">{TL.line(r.line.games, r.line.breaches, r.line.tackles, r.line.interceptions)} · {TL.rating(r.line.rating)}</span>}
                 </div>
                 {r.items.length > 0 && (

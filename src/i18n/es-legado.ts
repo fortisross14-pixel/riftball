@@ -55,3 +55,28 @@ export const ANNIV_LEGEND = [
 
 /** Spanish number words for anniversary titles. */
 export const YEARS_WORD: Record<number, string> = { 5: 'CINCO', 10: 'DIEZ', 15: 'QUINCE', 20: 'VEINTE', 25: 'VEINTICINCO' };
+
+/* v0.7 §6: the comic Beyond and the return of the Revenant. Never macabre: nobody "dies", they leave this plane. */
+
+/** The match line when a serious injury turns out to be a departure. */
+export const FATAL_EVENT = (name: string) => `${name} abandona este plano de existencia. La Dra. Plumilla consulta el reglamento: técnicamente, cuenta como sustitución.`;
+
+type BeyondCtx = { name: string; club: string; rival: string; seasons: number };
+export const BEYOND_STORY = [
+  (c: BeyondCtx) => `En pleno partido contra ${c.rival}, ${c.name} abandona este plano de existencia. ${c.club} confirma que «no está lesionado, está en otra parte». Deja ${c.seasons === 1 ? 'una temporada' : `${c.seasons} temporadas`}, un casillero sin vaciar y una deuda en la cantina.`,
+  (c: BeyondCtx) => `${c.name} se marcha al Más Allá a mitad de jugada ante ${c.rival}. El árbitro, por si acaso, no pita falta. En ${c.club} guardan su camiseta «por si vuelve», que en esta liga no es una forma de hablar.`,
+  (c: BeyondCtx) => `Comunicado oficial de ${c.club}: ${c.name} ha cambiado de plano de existencia. El partido contra ${c.rival} queda en el acta; el alma, de momento, no. Los médicos piden que no se envíen flores: se las come la mascota.`,
+];
+export const BEYOND_NEMESIS = (rival: string) => `${rival}, su enemigo íntimo, envía una corona con la inscripción «Esto no ha terminado».`;
+export const BEYOND_HEIR = (heir: string) => `Su heredero ${heir} promete jugar el resto de la temporada «por los dos, y un poco por mí».`;
+
+type RevenantCtx = { name: string; club: string; seasons: number; ability: string };
+export const REVENANT_STORY = [
+  (c: RevenantCtx) => `Tras ${c.seasons} temporadas en el Más Allá, ${c.name} vuelve. Más lento, más pálido y con una habilidad nueva, ${c.ability}, que nadie sabe dónde aprendió. Firma por ${c.club}. Pide que no le pregunten «qué hay al otro lado»: «Burocracia, sobre todo».`,
+  (c: RevenantCtx) => `${c.club} presenta a un fichaje con experiencia en otros planos: ${c.name} regresa del Más Allá después de ${c.seasons} temporadas. Ha perdido algo de chispa y ha ganado ${c.ability}. El vestuario le ha guardado la taquilla; nadie se atrevió a abrirla.`,
+  (c: RevenantCtx) => `Las cerraduras del Más Allá no son lo que eran: ${c.name} vuelve a la Grieta y firma por ${c.club}. Trae ${c.ability} y una tos que suena a cripta. «Volví por las finales», explica. «Y por el bocadillo del estadio».`,
+];
+export const REVENANT_HOME = (club: string) => `${club} ejerce su derecho de origen y lo recupera antes que nadie.`;
+export const REVENANT_AWAY = (origin: string) => `${origin} no tenía hueco en la plantilla, y otro club se adelanta. En ${origin} ya buscan al culpable.`;
+export const REVENANT_NEMESIS = (rival: string) => `${rival} ya ha pedido la revancha por escrito.`;
+export const REVENANT_NICK = 'el Retornado';

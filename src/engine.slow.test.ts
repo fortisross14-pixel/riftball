@@ -7,6 +7,7 @@ import { assertArtResolves } from './testing/art';
 import { starStats, type StarStats } from './testing/stars';
 import { ultimateStats } from './testing/ultimates';
 import { careerTimeline } from './game/life';
+import { MAX_DEPARTURES } from './beyond';
 test('Ten years preserves rosters, histories, unique athlete IDs and valid championships',()=>{
  const w=createWorld(2026);for(let i=0;i<300;i++)advanceWeekAuto(w);
  assert.equal(w.season,11);assert.equal(w.week,1);
@@ -122,4 +123,34 @@ test('Definitivas matter without dominating: they decide 5-15% of close games',(
  const share=acc.closeDecided/acc.close;
  assert.ok(acc.close>1000,`close games ${acc.close}`);
  assert.ok(share>=.05&&share<=.15,`close games decided by a Definitiva: ${(share*100).toFixed(1)}%`);
+});
+
+test('The Beyond is rare and never without an injury: departures over ten seasons, 3 seeds',()=>{
+ let total=0;
+ for(const seed of [2026,7,99]){
+  const w=createWorld(seed),checked=new Set<string>();
+  while(w.season<=10){
+   advanceWeekAuto(w);
+   for(const p of w.players.concat(w.retired)){
+    if(!p.beyond||checked.has(p.id))continue;checked.add(p.id);
+    // Every departure happened in a match, as an injury of that very athlete.
+    const m=w.matches.find(x=>x.id===p.beyond!.matchId);
+    assert.ok(m,`${p.name}: the match of the departure is kept`);
+    const e=m.events.find(x=>x.playerId===p.id&&x.fatal);
+    assert.ok(e&&e.kind==='injury',`${p.name}: left this plane without an injury in ${m.id}`);
+    assert.ok([m.home,m.away].includes(p.beyond!.teamId),`${p.name}: departed in a match of their own club`);
+   }
+   // And every fatal event belongs to someone who departed.
+   for(const m of w.matches)for(const e of m.events)if(e.fatal)assert.ok(getPlayer(w,e.playerId!)?.beyond?.matchId===m.id,`fatal event without a departure in ${m.id}`);
+   // The departed are on no roster; everyone on a roster is in this plane.
+   const rostered=new Set(w.teams.flatMap(t=>t.roster));
+   for(const p of w.retired)if(p.beyond)assert.ok(!rostered.has(p.id),`${p.name} plays from the Beyond`);
+  }
+  const per=new Map<number,number>();
+  for(const id of checked){const p=getPlayer(w,id)!;per.set(p.beyond!.season,(per.get(p.beyond!.season)??0)+1);}
+  for(const [season,n] of per)assert.ok(n<=MAX_DEPARTURES,`seed ${seed}: ${n} departures in season ${season}`);
+  total+=checked.size;
+ }
+ // About one every two seasons per world: rare, but it happens.
+ assert.ok(total>=4&&total<=30,`departures in 30 seasons: ${total}`);
 });

@@ -4,8 +4,8 @@ import type { Player, SeasonLine, World } from '../types';
 import { RECORD_STAT_ES } from '../i18n/es-mundo';
 import { ES, awardName, countryName } from '../i18n/es';
 
-export type LifeItem = { kind: 'debut' | 'transfer' | 'national' | 'world' | 'award' | 'record' | 'injury' | 'nickname' | 'decisive' | 'lineage' | 'nemesis' | 'retire' | 'hall'; text: string; ref?: string };
-export type LifeSeason = { season: number; teamId: string; line?: SeasonLine; current: boolean; items: LifeItem[] };
+export type LifeItem = { kind: 'debut' | 'transfer' | 'national' | 'world' | 'award' | 'record' | 'injury' | 'nickname' | 'decisive' | 'lineage' | 'nemesis' | 'retire' | 'hall' | 'beyond' | 'revenant'; text: string; ref?: string };
+export type LifeSeason = { season: number; teamId: string; line?: SeasonLine; current: boolean; items: LifeItem[]; beyond?: boolean };
 
 const nameOf = (w: World, id?: string) => (id ? w.players.find((p) => p.id === id)?.name ?? w.retired.find((p) => p.id === id)?.name : undefined);
 const clubOf = (w: World, id?: string) => (id ? w.teams.find((t) => t.id === id)?.name : undefined) ?? '—';
@@ -24,11 +24,17 @@ export function careerTimeline(w: World, p: Player): LifeSeason[] {
   for (let season = first; season <= last; season++) {
     const current = !p.retired && season === w.season;
     const line = lines.get(season) ?? (current && p.stats.games ? { season, teamId: p.teamId, games: p.stats.games, breaches: p.stats.breaches, tackles: p.stats.tackles, interceptions: p.stats.interceptions, rating: p.rating } : undefined);
+    // Seasons spent in the Beyond (v0.7 §6) keep their row, so a Revenant's life has no gaps.
+    const b = p.beyond;
+    if (b?.returnSeason && season > b.season && season < b.returnSeason && !line) {
+      rows.push({ season, teamId: '', current, items: [{ kind: 'beyond', text: L.beyondRest }], beyond: true });
+      continue;
+    }
     const teamId = line?.teamId ?? (current ? p.teamId : club);
     const items: LifeItem[] = [];
     if (season === first) {
       items.push({ kind: 'debut', text: L.debut(clubOf(w, teamId)) });
-    } else if (teamId !== club) items.push({ kind: 'transfer', text: L.transfer(clubOf(w, teamId)) });
+    } else if (teamId !== club && !(b?.returnSeason === season)) items.push({ kind: 'transfer', text: L.transfer(clubOf(w, teamId)) });
     club = teamId;
     for (const t of w.trophies) {
       if (t.season !== season || t.teamId !== teamId) continue;
@@ -49,18 +55,21 @@ export function careerTimeline(w: World, p: Player): LifeSeason[] {
       else if (e.kind === 'lineage') items.push({ kind: 'lineage', text: L.lineage(e.text === 'grandchild', nameOf(w, e.ref) ?? '?'), ref: e.ref });
       else if (e.kind === 'nemesis') items.push({ kind: 'nemesis', text: L.nemesis(nameOf(w, e.ref) ?? '?'), ref: e.ref });
       else if (e.kind === 'hall') items.push({ kind: 'hall', text: L.hall(e.n ?? 0) });
+      else if (e.kind === 'beyond') items.push({ kind: 'beyond', text: L.beyond(clubOf(w, e.ref)) });
+      else if (e.kind === 'revenant') items.push({ kind: 'revenant', text: L.revenant(clubOf(w, e.ref)) });
     }
     // Ultimates that decided games: one line per season, however many there were.
     const decisive = (p.life ?? []).filter((e) => inSeason(e) && e.kind === 'decisive');
     if (decisive.length === 1) items.push({ kind: 'decisive', text: L.decisive(clubOf(w, decisive[0].ref), decisive[0].text !== 'league') });
     else if (decisive.length > 1) items.push({ kind: 'decisive', text: L.decisiveMany(decisive.length, decisive.filter((e) => e.text !== 'league').length) });
-    if (p.retired && season === last) {
+    if (p.retired && season === last && !(p.beyond?.gone && !p.beyond.returnSeason)) {
       items.push({ kind: 'retire', text: L.retire(p.seasons) });
       // The vote follows the retirement in the story; old saves without a life entry still show it.
       if (p.hallVote && !items.some((i) => i.kind === 'hall') && p.hallVote.pct >= 60) items.push({ kind: 'hall', text: L.hall(p.hallVote.pct) });
     }
-    // The hall line belongs after the retirement.
-    items.sort((a, b) => Number(a.kind === 'hall') - Number(b.kind === 'hall'));
+    // A return opens its season; the hall line and a departure close theirs.
+    const order = (i: LifeItem) => (i.kind === 'revenant' ? -1 : i.kind === 'hall' || i.kind === 'beyond' ? 1 : 0);
+    items.sort((x, y) => order(x) - order(y));
     rows.push({ season, teamId, line, current, items });
   }
   return rows;

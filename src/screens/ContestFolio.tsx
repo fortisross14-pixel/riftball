@@ -283,14 +283,14 @@ function Booth({ m, events, home, away }: { m: Match; events: MatchEvent[]; home
   const memory = useRef<{ match: string; used: Set<string>; byIndex: Map<number, { grimbaldo: string; ebano: string }> }>({ match: '', used: new Set(), byIndex: new Map() });
   if (memory.current.match !== m.id) memory.current = { match: m.id, used: new Set(), byIndex: new Map() };
   let idx = events.length - 1;
-  while (idx >= 0 && !CALLOUT.has(events[idx].kind)) idx--;
+  while (idx >= 0 && !CALLOUT.has(events[idx].kind) && !events[idx].fatal) idx--;
   const lastBig = idx >= 0 ? events[idx] : undefined;
   if (!lastBig) return <div className="live-booth is-quiet" aria-hidden="true" />;
   const side = lastBig.teamId === m.home ? home : away;
   let lines = memory.current.byIndex.get(idx);
   if (!lines) {
     const count = events.filter((e) => e.kind === lastBig.kind).length;
-    lines = commentary(lastBig.kind, { home: side.region === GRIMBALDO_HOME, minute: lastBig.minute, score: `${lastBig.homeScore}-${lastBig.awayScore}`, count }, `${m.id}-${idx}`, memory.current.used);
+    lines = commentary(lastBig.fatal ? 'fatal' : lastBig.kind, { home: side.region === GRIMBALDO_HOME, minute: lastBig.minute, score: `${lastBig.homeScore}-${lastBig.awayScore}`, count }, `${m.id}-${idx}`, memory.current.used);
     memory.current.byIndex.set(idx, lines);
   }
   return (
@@ -314,7 +314,7 @@ function SideCallout({ event, m, home, away, holdMs }: { event: MatchEvent; m: M
   const p = event.playerId ? player(event.playerId) : undefined;
   const [c, metal] = houseColours(side);
   const ability = event.kind === 'spark' && p ? HABILIDAD_ES[p.ability] : undefined;
-  const word = ability ? `${ES.term.spark} ¡${ability.nombre.toUpperCase()}!` : KIND_SHOUT[event.kind];
+  const word = ability ? `${ES.term.spark} ¡${ability.nombre.toUpperCase()}!` : event.fatal ? ES.beyond.shout : KIND_SHOUT[event.kind];
   const name = p ? (p.nickname ? `«${p.nickname}»` : p.name.split(' ').slice(1).join(' ') || p.name) : side.nickname;
   return (
     <div className={`side-callout kind-${event.kind} is-${event.teamId === m.home ? 'home' : 'away'}`} role="status" aria-label={ES.callout.label} style={{ '--side': c, '--metal': metal, '--hold': `${holdMs}ms` } as CSSProperties}>
@@ -386,7 +386,7 @@ function Callout({ event, m, home, away, holdMs }: { event: MatchEvent; m: Match
   const surname = p ? p.name.split(' ').slice(1).join(' ') || p.name : side.nickname;
   const big = p?.nickname ? `«${p.nickname}»` : surname;
   const ability = event.kind === 'spark' && p ? HABILIDAD_ES[p.ability] : undefined;
-  const word = ability ? `¡${ability.nombre.toUpperCase()}!` : KIND_SHOUT[event.kind];
+  const word = ability ? `¡${ability.nombre.toUpperCase()}!` : event.fatal ? ES.beyond.shout : KIND_SHOUT[event.kind];
   return (
     <div className={`callout kind-${event.kind}`} role="status" aria-label={ES.callout.label} style={{ '--side': c, '--metal': metal } as CSSProperties}>
       <div className="callout-portrait">{p ? <Portrait player={p} house={[c, metal]} size={112} /> : <Shield team={side} size={96} />}</div>

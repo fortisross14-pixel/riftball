@@ -90,7 +90,8 @@ test('The market writes a summary the pre-season page can show', () => {
   assert.equal(log.season, w.season);
   assert.ok(log.transfers.length > 0);
   assert.ok(log.rookies.length > 0);
-  assert.equal(log.rookies.length, log.retired.length);
+  // Rookies fill every gap: the retired and those who left for the Beyond, less anyone who came back.
+  assert.equal(log.rookies.length, log.retired.length + (log.departed?.length ?? 0) - (log.revenants?.length ?? 0));
   advanceOneWeek(w);
   assert.equal(w.week, 1);
   assert.equal(currentStage(w).kind, 'league');

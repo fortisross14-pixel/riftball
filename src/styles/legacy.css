@@ -56,3 +56,11 @@
   .hall-list li { grid-template-columns: auto minmax(0, 1fr); }
   .hall-pct { grid-column: 2; text-align: left; }
 }
+
+/* v0.7 §6: the comic Beyond and the Revenant. */
+.life-item.kind-beyond { font-style: italic; color: var(--ink-2); }
+.life-item.kind-beyond::before { background: transparent; border-style: dashed; border-color: var(--ink-3); }
+.life-item.kind-revenant { font-weight: 700; color: var(--lapis); }
+.life-item.kind-revenant::before { background: var(--lapis); border-color: var(--lapis); box-shadow: 0 0 0 3px rgba(48, 74, 140, 0.18); }
+.life-season.is-beyond { opacity: 0.72; }
+.life-season.is-beyond .tl-club { font-style: italic; color: var(--ink-3); }
