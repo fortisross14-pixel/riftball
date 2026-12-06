@@ -17,6 +17,7 @@ import { feedbackFor, matchMinutes, tierOf, type Feedback, type Tier } from '../
 import { useMotionPrefs } from '../ui/prefs';
 import { ClubBadge, clubColours } from '../ui/ClubBadge';
 import { realmName } from './Tourneys';
+import { CountUp } from '../ui/Celebrate';
 import { ES, GRIMBALDO_HOME, HABILIDAD_ES, coachQuote, commentary, filosofia, habilidad, mvpQuote, rareza, raza, rol } from '../i18n/es';
 
 const T = ES.contest;
@@ -508,7 +509,7 @@ function Scoreboard({ m, home, away, score, state }: { m: Match; home: Team; awa
         {state === 'challenge' ? (
           <span className="sb-score is-versus">{T.versus}</span>
         ) : (
-          <span className="sb-score"><b>{score[0]}</b><i>–</i><b>{score[1]}</b></span>
+          <span className="sb-score"><b><CountUp value={score[0]} /></b><i>–</i><b><CountUp value={score[1]} /></b></span>
         )}
         <span className="sb-state">{state === 'revealed' ? (winner ? T.winner(winner.nickname) : T.draw) : T.notYet}</span>
         <span className="sb-phase">{PHASE_NAME[m.phase]} · {ES.common.seasonWeek(m.season, m.week)}</span>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { playCue, type Cue } from '../audio';
 import { currentFixtures, currentStage, galaItems, getTeam, lineup, seasonCoins, teamRoster } from '../engine';
 import { PredictionPicker } from './parts/PreMatchCard';
@@ -8,6 +8,7 @@ import { useGame } from '../game/context';
 import { Shield, houseColours } from '../art/Heraldry';
 import { Portrait } from '../art/Portrait';
 import { AthleteName, Blank, FormPips, HouseName } from '../ui/bits';
+import { Confetti, CountingText } from '../ui/Celebrate';
 import { ES, ROLE_ES, RECORD_STAT_ES, SHOWCASE_STAKE, SHOWCASE_TITLE, acceptanceQuote, awardName, championJoke, countryName, farewellLine, hypeLine } from '../i18n/es';
 import type { GalaItem, Match, Player, ShowcaseId, Team, World } from '../types';
 
@@ -212,7 +213,9 @@ function ShowcaseResults({ id, fixtures }: { id: ShowcaseId; fixtures: Match[] }
   }
   // National finals and the Grand Final: a trophy lift per champion.
   return (
-    <div className="stage-results">
+    <div className="stage-results is-crowning">
+      <Confetti fireKey={`crown-${w.seed}-${w.season}-${id}`} count={id === 'grand-final' ? 90 : 60}
+        colours={[...fixtures.flatMap((m) => { const t = m.winner ? getTeam(w, m.winner) : undefined; return t ? houseColours(t) : []; }), '#e2b33c', '#fff4d6']} />
       {id === 'grand-final' && <h2 className="showcase-title is-small">{ES.stage.worldChampion}</h2>}
       <div className={`trophy-lifts count-${fixtures.length}`}>
         {fixtures.map((m) => { const t = m.winner ? getTeam(w, m.winner) : undefined; return t ? <TrophyLift key={m.id} team={t} big={id === 'grand-final'} seed={m.id} /> : null; })}
@@ -241,6 +244,7 @@ function TrophyLift({ team, big, seed }: { team: Team; big: boolean; seed: strin
     <article className={`trophy-lift ${big ? 'is-big' : ''}`} style={clubColours(team)}>
       <span className="trophy-lift-kicker">{big ? ES.stage.worldChampion : ES.stage.championOf(countryName(team.region))}</span>
       <div className="trophy-lift-art">
+        <span className="trophy-spotlight" aria-hidden="true" />
         <Shield team={team} size={big ? 150 : 96} />
         {captain && <Portrait player={captain} house={houseColours(team)} size={big ? 150 : 96} />}
       </div>
@@ -261,10 +265,13 @@ function Gala() {
   const next = stage.revealed < stage.total;
   // Each award revealed gets bells and applause; arriving at the gala stays quiet.
   const heard = useRef(stage.revealed);
+  const [cheer, setCheer] = useState(0);
   useEffect(() => {
-    if (stage.revealed > heard.current) playCue('award');
+    if (stage.revealed > heard.current) { playCue('award'); setCheer(stage.revealed); }
     heard.current = stage.revealed;
   }, [stage.revealed]);
+  const cheered = cheer ? items[cheer - 1] : undefined;
+  const cheerTeam = cheered ? getTeam(w, cheered.teamId) : undefined;
   return (
     <div className="gala">
       <header className="gala-head">
@@ -274,6 +281,7 @@ function Gala() {
         {seasonCoins(w) > 0 && <p className="stage-coins"><b>{ES.predict.tally(seasonCoins(w))}</b></p>}
       </header>
       {!items.length && <Blank>{ES.gala.nothing}</Blank>}
+      {cheerTeam && <Confetti fireKey={`gala-${w.seed}-${w.season}-${cheer}`} count={40} from="centre" colours={[...houseColours(cheerTeam), '#e2b33c']} />}
       <ol className="gala-list">
         {[...shown].reverse().map((item, i) => <GalaCard key={`${item.kind}-${item.playerId}-${i}`} item={item} fresh={i === 0} />)}
       </ol>
@@ -307,7 +315,7 @@ function GalaCard({ item, fresh }: { item: GalaItem; fresh: boolean }) {
         <span className="gala-award">{title}</span>
         <strong className="gala-name"><AthleteName player={p} /></strong>
         <span className="gala-club"><Shield team={t} size={26} />{t.name} · {ROLE_ES[p.role]}</span>
-        <span className="gala-stats">{detail}</span>
+        <span className="gala-stats">{fresh ? <CountingText text={detail} /> : detail}</span>
         <q className="gala-quote">{acceptanceQuote(p.trait, `${w.season}-${p.id}-${title}`).replace(/[«»]/g, '')}</q>
       </div>
     </li>

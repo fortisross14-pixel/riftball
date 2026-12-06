@@ -1,0 +1,51 @@
+/* ------------------------------------------------------------ v0.7 §4: celebrations
+   Confetti on a canvas (src/ui/Celebrate.tsx), a spotlight on the champion, numbers that count up
+   and the stamp on a broken record. "Reducir movimiento" turns all of the motion off. */
+
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 80; pointer-events: none; }
+
+/* A soft light cone over the champion: it sweeps in once, then glows gently. */
+.trophy-lift-art { position: relative; isolation: isolate; }
+.trophy-spotlight {
+  position: absolute; z-index: -1; left: 50%; top: -60px; width: 340px; height: 300px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 50% 70% at 50% 0%, rgba(255, 238, 170, 0.75), rgba(255, 226, 140, 0.28) 45%, transparent 72%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  animation: spot-in 900ms var(--ease-out) both, spot-glow 3.2s ease-in-out 900ms infinite;
+}
+.trophy-lift.is-big .trophy-spotlight { width: 460px; height: 380px; }
+@keyframes spot-in { from { opacity: 0; transform: translateX(-50%) scaleX(0.3); } to { opacity: 1; transform: translateX(-50%) scaleX(1); } }
+@keyframes spot-glow { 50% { opacity: 0.7; } }
+.is-crowning .trophy-lift { animation: lift-in 520ms var(--ease-out) both; }
+.is-crowning .trophy-lift:nth-child(2) { animation-delay: 120ms; }
+.is-crowning .trophy-lift:nth-child(3) { animation-delay: 240ms; }
+.is-crowning .trophy-lift:nth-child(4) { animation-delay: 360ms; }
+@keyframes lift-in { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+.count-up { font-variant-numeric: tabular-nums; }
+
+/* The record stamp: lands like a rubber stamp, slightly crooked. */
+.record-seal {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 3px 10px 2px;
+  border: 3px double var(--rubric);
+  border-radius: 4px;
+  color: var(--rubric);
+  font-family: var(--face-display); font-weight: 900; font-size: 1.05rem; letter-spacing: 0.06em; line-height: 1.1;
+  background: rgba(255, 246, 228, 0.6);
+  transform: rotate(-7deg);
+  animation: seal-stamp 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both 200ms;
+}
+@keyframes seal-stamp {
+  0% { opacity: 0; transform: rotate(-16deg) scale(2.2); }
+  60% { opacity: 1; transform: rotate(-6deg) scale(0.94); }
+  100% { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+.lead-story .record-seal { font-size: 1.3rem; }
+.honours li.has-seal { position: relative; padding-right: 110px; }
+.honours li.has-seal .record-seal { position: absolute; right: 0; top: 50%; margin: -15px 0 0; font-size: 0.95rem; }
+
+html.reduce-motion .trophy-spotlight { animation: none; }
+html.reduce-motion .is-crowning .trophy-lift, html.reduce-motion .record-seal { animation: none; }

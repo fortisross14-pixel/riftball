@@ -724,6 +724,9 @@ export const ES = {
     grimbaldo: 'El Viejo Grimbaldo',
     ebano: 'La Profesora Ébano',
   },
+  celebrate: {
+    recordSeal: '¡RÉCORD!',
+  },
   now: {
     label: 'Qué pasa ahora',
     now: 'Ahora',

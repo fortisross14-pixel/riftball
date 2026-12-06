@@ -5,6 +5,7 @@ import { houseColours } from '../art/Heraldry';
 import { Portrait } from '../art/Portrait';
 import { RoleGlyph } from '../art/Ornament';
 import { Blank, HouseName } from '../ui/bits';
+import { RecordSeal } from '../ui/Celebrate';
 import { Term } from '../ui/Term';
 import { Shield } from '../art/Heraldry';
 import { ATRIBUTO_ES, ES, HABILIDAD_ES, NIVEL_ES, RASGO_ES, RECORD_STAT_ES as RECORD_LABEL, awardName, raza, rareza, rol, titleCase } from '../i18n/es';
@@ -32,6 +33,8 @@ export function AthleteFolio({ id }: { id: string }) {
   const tidings = w.news.filter((s) => s.playerId === p.id).slice(0, 6);
   const honours = w.awards.filter((a) => a.playerId === p.id).slice().reverse();
   const records = w.records.filter((r) => r.playerId === p.id);
+  // Only a record that beat someone else's mark gets the stamp; a first-season mark is just a mark.
+  const broke = (stat: string, scope: string) => w.storylines.some((l) => l.kind === 'record' && l.subjects[0] === p.id && l.data.stat === stat && l.data.scope === scope && l.data.broken !== undefined);
   const trait = RASGO_ES[p.trait];
   const ability = HABILIDAD_ES[p.ability];
 
@@ -82,7 +85,7 @@ export function AthleteFolio({ id }: { id: string }) {
             <h2 className="page-head small spaced">{T.honours}</h2>
             <ul className="honours">
               {honours.map((a, i) => <li key={`${a.season}-${a.award}-${i}`}><span className="yr">{ES.common.season(a.season)}</span>{awardName(a.award)}</li>)}
-              {records.map((r) => <li key={`${r.stat}-${r.scope}`}><span className="yr">{T.record}</span>{T.recordScope(r.scope, r.season)} · {RECORD_LABEL[r.stat]}: {nfmt(r.value)}</li>)}
+              {records.map((r) => <li key={`${r.stat}-${r.scope}`} className={broke(r.stat, r.scope) ? 'has-seal' : undefined}>{broke(r.stat, r.scope) && <RecordSeal />}<span className="yr">{T.record}</span>{T.recordScope(r.scope, r.season)} · {RECORD_LABEL[r.stat]}: {nfmt(r.value)}</li>)}
             </ul>
           </>
         )}

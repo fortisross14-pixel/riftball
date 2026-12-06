@@ -7,6 +7,7 @@ import { Shield } from '../art/Heraldry';
 import { FeaturedContestCard } from './parts/FeaturedContestCard';
 import { ChallengeRow } from './Tourneys';
 import { AthleteName, Blank, HouseName, Miniature } from '../ui/bits';
+import { RecordSeal } from '../ui/Celebrate';
 import { ES, raza, rol, titleCase } from '../i18n/es';
 
 export { titleCase };
@@ -41,6 +42,8 @@ export function Chronicle() {
   const lastWeek = lastPlayed ? recent(w).filter((m) => m.season === w.season && m.week === lastPlayed.week).sort((a, b) => (b.phase !== 'league' ? 1 : 0) - (a.phase !== 'league' ? 1 : 0) || Math.abs((b.homeScore ?? 0) - (b.awayScore ?? 0)) - Math.abs((a.homeScore ?? 0) - (a.awayScore ?? 0))) : [];
   const champions = w.trophies.filter((t) => t.competition === 'GRAND RIFT CHAMPIONSHIP').length;
   const games = w.totalGames ?? w.matches.filter((m) => m.homeScore !== null).length;
+  // A broken record (not a chase) gets the red stamp.
+  const broken = (s: Story) => s.badge === 'RECORD' && s.importance >= 5;
   const tag = (s: Story) => `${T.kind[s.kind] ?? s.kind}${s.badge ? ` · ${T.badge[s.badge] ?? s.badge}` : ''}`;
 
   return (
@@ -52,6 +55,7 @@ export function Chronicle() {
         {lead ? (
           <article className="lead-story">
             <div className="lead-initial"><Initial letter={lead.title.replace(/[^\p{L}]/gu, '').charAt(0) || 'R'} size={128} tone={TONES[lead.season % 4]} /></div>
+            {broken(lead) && <RecordSeal />}
             <h2><button type="button" className="story-link" onClick={() => open(lead)} disabled={!lead.matchId && !lead.playerId && !lead.teamId}>{titleCase(lead.title)}</button></h2>
             <p className="lead-body">{lead.body}</p>
             {lead.matchId && <LeadMiniature id={lead.matchId} />}
@@ -72,6 +76,7 @@ export function Chronicle() {
           {rest.map((s) => (
             <li key={s.id} className={`tiding kind-${s.kind}`}>
               <div>
+                {broken(s) && <RecordSeal />}
                 <h3><button type="button" className="story-link" onClick={() => open(s)} disabled={!s.matchId && !s.playerId && !s.teamId}>{titleCase(s.title)}</button></h3>
                 <p>{s.body}</p>
               </div>
