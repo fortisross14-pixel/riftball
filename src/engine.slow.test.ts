@@ -6,6 +6,7 @@ import type { World } from './types';
 import { assertArtResolves } from './testing/art';
 import { starStats, type StarStats } from './testing/stars';
 import { ultimateStats } from './testing/ultimates';
+import { careerTimeline } from './game/life';
 test('Ten years preserves rosters, histories, unique athlete IDs and valid championships',()=>{
  const w=createWorld(2026);for(let i=0;i<300;i++)advanceWeekAuto(w);
  assert.equal(w.season,11);assert.equal(w.week,1);
@@ -18,6 +19,19 @@ test('Ten years preserves rosters, histories, unique athlete IDs and valid champ
  assert.deepEqual([...allRosterIds].sort(),w.players.map(p=>p.id).sort());
  assert.ok(w.retired.length>150);
  for(const t of w.teams){assert.equal(t.roster.length,15);assert.equal(t.record.w+t.record.d+t.record.l,0);}
+});
+
+test('Stories with memory appear within ten seasons: lineages, close enemies, anniversaries and the Hall of Fame',()=>{
+ const w=createWorld(2026);const seen=new Map<string,number>();const told=new Set<string>();
+ while(w.season<=10){advanceWeekAuto(w);for(const s of w.news)if(s.badge&&!told.has(s.id)){told.add(s.id);seen.set(s.badge,(seen.get(s.badge)??0)+1);}}
+ for(const badge of ['LINEAGE','NEMESIS','ANNIVERSARY','HALL OF FAME'])assert.ok((seen.get(badge)??0)>0,`no ${badge} story in ten seasons`);
+ const heirs=[...w.players,...w.retired].filter(p=>p.lineage);
+ assert.ok(heirs.length>0);
+ for(const h of heirs){const a=getPlayer(w,h.lineage!.ancestorId)!;assert.ok(a.retired,'ancestors are retired');assert.equal(a.race,h.race);assert.ok(h.name.endsWith(a.name.slice(a.name.indexOf(' ')+1))||h.name===`${a.name} II`,`${h.name} carries the name of ${a.name}`);assert.ok(careerTimeline(w,h)[0].items.some(i=>i.kind==='lineage'),`${h.name}: the lineage opens the life`);}
+ const inducted=w.retired.filter(p=>p.hallOfLegends);
+ assert.ok(inducted.length>=2&&inducted.every(p=>(p.hallVote?.pct??0)>=75),'inductees got 75 % of the votes');
+ assert.ok(w.storylines.some(s=>s.kind==='nemesis'));
+ assert.ok(Object.keys(w.duels??{}).length<5000,'feud counters stay small');
 });
 
 // Long-run balance: five worlds simulated for 30 seasons each, shared by the tests below.

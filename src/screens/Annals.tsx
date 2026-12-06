@@ -6,6 +6,7 @@ import { Shield } from '../art/Heraldry';
 import { roman } from '../art/hash';
 import { AthleteName, Blank, HouseName, Miniature } from '../ui/bits';
 import { ES, raza, rol } from '../i18n/es';
+import { HALL_BAR, voterQuote } from '../legacy';
 
 const T = ES.history;
 
@@ -16,6 +17,9 @@ export function Annals() {
   const greats = w.players.concat(w.retired).sort((a, b) => b.fame - a.fame || b.career.breaches - a.career.breaches).slice(0, 10);
   const careerRecords = w.records.filter((r) => r.scope === 'career');
   const seasonRecords = w.records.filter((r) => r.scope === 'season');
+  const voted = w.retired.filter((p) => p.hallVote).sort((a, b) => b.hallVote!.season - a.hallVote!.season || b.hallVote!.pct - a.hallVote!.pct);
+  const hall = voted.filter((p) => p.hallVote!.pct >= HALL_BAR).slice(0, 12);
+  const nearly = voted.filter((p) => p.hallVote!.pct < HALL_BAR && p.hallVote!.pct >= 60).slice(0, 6);
   const sagas = w.storylines.filter((s) => s.status === 'active').sort((a, b) => b.lastSeason - a.lastSeason).slice(0, 8);
   const subjectLink = (s: string) => {
     if (s.startsWith('region:')) return null;
@@ -83,6 +87,25 @@ export function Annals() {
         </ol>
 
         <LegendBoards scope={legendScope} />
+
+        <h2 className="page-head small spaced">{T.hall}</h2>
+        <p className="aside-note">{T.hallNote(HALL_BAR)}</p>
+        {hall.length ? (
+          <ol className="hall-list">
+            {hall.map((p) => (
+              <li key={p.id}>
+                <Miniature player={p} size={56} />
+                <div>
+                  <AthleteName player={p} />
+                  <small>{rol(p.role)} {raza(p.race).toLowerCase()} · {T.hallClass(p.hallVote!.season)}</small>
+                  <q>{voterQuote(w, p).replace(/[«»]/g, '')}</q>
+                </div>
+                <strong className="hall-pct">{p.hallVote!.pct} %<small>{T.hallVotes}</small></strong>
+              </li>
+            ))}
+          </ol>
+        ) : <Blank>{T.hallEmpty}</Blank>}
+        {nearly.length > 0 && <p className="hall-nearly"><b>{T.hallNearly}:</b> {nearly.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<AthleteName player={p} /> ({p.hallVote!.pct} %)</span>)}</p>}
 
         <h2 className="page-head small spaced">{T.sagas}</h2>
         {sagas.length ? (

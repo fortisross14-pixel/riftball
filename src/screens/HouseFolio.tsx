@@ -1,3 +1,7 @@
+import type { Team } from '../types';
+import type { ClubSeason } from '../game/life';
+import { clubTimeline } from '../game/life';
+import { houseColours } from '../art/Heraldry';
 import { lineup, playProfile, teamRoster } from '../engine';
 import { played, record, useGame } from '../game/context';
 import { RoleGlyph } from '../art/Ornament';
@@ -34,10 +38,7 @@ export function HouseFolio({ id }: { id: string }) {
   const id_ = t.identity;
   // Club legends: everyone, active or retired, who wore this shirt in a recorded season or wears it now.
   const legends = w.players.concat(w.retired).filter((p) => p.teamId === t.id || p.history?.some((h) => h.teamId === t.id)).sort((a, b) => b.fame - a.fame).slice(0, 5);
-  const timeline = (w.seasonArchive ?? []).map((a) => {
-    const table = a.standings.filter((x) => x.region === t.region).sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa));
-    return { season: a.season, pos: table.findIndex((x) => x.teamId === t.id) + 1 };
-  }).filter((x) => x.pos > 0).slice(-20);
+  const timeline = clubTimeline(w, t.id).slice(-24);
   const values = [t.power, t.fanbase, t.academy, t.budget];
 
   return (
@@ -149,11 +150,7 @@ export function HouseFolio({ id }: { id: string }) {
 
         <h2 className="page-head small spaced">{C.seasons}</h2>
         <p className="aside-note">{C.seasonsNote}</p>
-        {timeline.length ? (
-          <ol className="club-seasons" style={clubColours(t)}>
-            {timeline.map(({ season, pos }) => <li key={season} title={ES.common.season(season)}><i style={{ height: `${Math.max(8, (13 - pos) / 12 * 100)}%` }} className={pos === 1 ? 'is-first' : pos <= 4 ? 'is-top' : ''} /><small>{C.position(pos)}</small><span>{season}</span></li>)}
-          </ol>
-        ) : <Blank>{C.noSeasons}</Blank>}
+        {timeline.length ? <ClubChart seasons={timeline} team={t} /> : <Blank>{C.noSeasons}</Blank>}
 
         <h2 className="page-head small spaced">{T.roster}</h2>
         <div className="table-scroll">
@@ -172,5 +169,46 @@ export function HouseFolio({ id }: { id: string }) {
         <p className="aside-note">{T.rosterNote(realmName(t.region), roster.length)}</p>
       </section>
     </div>
+  );
+}
+
+/** League position each season as a small line chart: up is better; national titles are gold stars, world titles crowns. */
+function ClubChart({ seasons: all, team }: { seasons: ClubSeason[]; team: Team }) {
+  const C = ES.clubPage;
+  // Phones get the chart drawn at their own width (the last eight seasons), so its labels stay legible.
+  const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches;
+  const seasons = narrow ? all.slice(-8) : all;
+  const size = Math.max(...seasons.map((s) => s.size), 2);
+  const W = narrow ? 340 : 600, H = narrow ? 200 : 170, padL = narrow ? 38 : 30, padR = 14, padT = 24, padB = narrow ? 30 : 26;
+  const x = (i: number) => padL + (seasons.length === 1 ? (W - padL - padR) / 2 : (i / (seasons.length - 1)) * (W - padL - padR));
+  const y = (pos: number) => padT + ((pos - 1) / (size - 1)) * (H - padT - padB);
+  const [colour] = houseColours(team);
+  const points = seasons.map((s, i) => `${x(i).toFixed(1)},${y(s.pos).toFixed(1)}`).join(' ');
+  const best = Math.min(...seasons.map((s) => s.pos));
+  const titles = seasons.filter((s) => s.national || s.world).length;
+  const every = Math.ceil(seasons.length / (narrow ? 8 : 12));
+  return (
+    <figure className={`club-chart ${narrow ? 'is-narrow' : ''}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={C.chartLabel(seasons.length, best, titles)}>
+        {[1, Math.ceil(size / 2), size].map((pos) => (
+          <g key={pos}>
+            <line x1={padL} x2={W - padR} y1={y(pos)} y2={y(pos)} className="chart-grid" />
+            <text x={padL - 8} y={y(pos) + 4} textAnchor="end" className="chart-axis">{pos}.º</text>
+          </g>
+        ))}
+        <polyline points={points} fill="none" stroke={colour} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+        {seasons.map((s, i) => (
+          <g key={s.season}>
+            <circle cx={x(i)} cy={y(s.pos)} r={s.national || s.world ? 7 : 4.5} className={s.national || s.world ? 'chart-dot is-title' : 'chart-dot'} style={{ stroke: colour }}>
+              <title>{C.chartPoint(s.season, s.pos, s.national, s.world)}</title>
+            </circle>
+            {s.world && <text x={x(i)} y={y(s.pos) - 11} textAnchor="middle" className="chart-crown">♛</text>}
+            {s.national && !s.world && <text x={x(i)} y={y(s.pos) - 11} textAnchor="middle" className="chart-star">★</text>}
+            {(i % every === 0 || i === seasons.length - 1) && <text x={x(i)} y={H - 6} textAnchor="middle" className="chart-axis">{s.season}</text>}
+          </g>
+        ))}
+      </svg>
+      <figcaption className="aside-note">{C.chartKey}</figcaption>
+    </figure>
   );
 }

@@ -4,7 +4,9 @@ import { nfmt, useGame } from '../game/context';
 import { houseColours } from '../art/Heraldry';
 import { Portrait } from '../art/Portrait';
 import { RoleGlyph } from '../art/Ornament';
-import { Blank, HouseName } from '../ui/bits';
+import { AthleteName, Blank, HouseName } from '../ui/bits';
+import { careerTimeline } from '../game/life';
+import { givenNameOf } from '../legacy';
 import { RecordSeal } from '../ui/Celebrate';
 import { Term } from '../ui/Term';
 import { Shield } from '../art/Heraldry';
@@ -89,7 +91,7 @@ export function AthleteFolio({ id }: { id: string }) {
             </ul>
           </>
         )}
-        <Timeline id={p.id} />
+        <LifeTimeline id={p.id} />
         <h2 className="page-head small spaced">{T.mentions}</h2>
         {tidings.length ? (
           <ul className="mentions">
@@ -137,26 +139,42 @@ export function AthleteFolio({ id }: { id: string }) {
 }
 
 /** One line per finished season (and the current one): club, games and the main numbers. */
-function Timeline({ id }: { id: string }) {
+/** "Vida de…": every season of the career, newest first, with its club, its line and its moments. */
+function LifeTimeline({ id }: { id: string }) {
   const { world: w, player, team } = useGame();
   const p = player(id)!;
-  const rows = [...(p.history ?? [])];
-  if (!p.retired && p.stats.games) rows.push({ season: w.season, teamId: p.teamId, games: p.stats.games, breaches: p.stats.breaches, tackles: p.stats.tackles, interceptions: p.stats.interceptions, rating: p.rating });
+  const rows = careerTimeline(w, p);
   const TL = ES.timeline;
+  const L = ES.life;
+  const ancestor = p.lineage ? player(p.lineage.ancestorId) : undefined;
+  const heirs = w.players.concat(w.retired).filter((q) => q.lineage?.ancestorId === p.id);
+  const enemies = [...new Set(w.storylines.filter((l) => l.kind === 'nemesis' && l.subjects.slice(0, 2).includes(p.id)).map((l) => l.subjects.slice(0, 2).find((x) => x !== p.id)!))].map((x) => player(x)).filter(Boolean);
   return (
     <>
-      <h2 className="page-head small spaced">{TL.title}</h2>
+      <h2 className="page-head small spaced">{L.title(p.nickname ? `«${p.nickname}»` : givenNameOf(p.name))}</h2>
+      {(ancestor || heirs.length > 0 || enemies.length > 0) && (
+        <dl className="life-ties">
+          {ancestor && <div><dt>{L.family}</dt><dd>{L.lineage(p.lineage!.relation === 'grandchild', '')}<AthleteName player={ancestor} /></dd></div>}
+          {heirs.length > 0 && <div><dt>{L.heirs}</dt><dd>{heirs.map((h, i) => <span key={h.id}>{i ? ', ' : ''}<AthleteName player={h} /></span>)}</dd></div>}
+          {enemies.length > 0 && <div><dt>{L.enemies}</dt><dd>{enemies.map((e, i) => <span key={e!.id}>{i ? ', ' : ''}<AthleteName player={e} /></span>)}</dd></div>}
+        </dl>
+      )}
       {rows.length ? (
-        <ol className="timeline-list">
+        <ol className="life-list">
           {rows.slice().reverse().map((r) => {
             const t = team(r.teamId);
-            const honours = w.awards.filter((a) => a.playerId === p.id && a.season === r.season);
             return (
-              <li key={r.season}>
-                <span className="yr">{ES.common.season(r.season)}{r.season === w.season && !p.retired ? ` · ${TL.current}` : ''}</span>
-                <span className="tl-club">{t && <Shield team={t} size={20} />}{t?.nickname ?? '—'}</span>
-                <span className="tl-line">{TL.line(r.games, r.breaches, r.tackles, r.interceptions)} · {TL.rating(r.rating)}</span>
-                {honours.length > 0 && <span className="tl-awards">{honours.map((a) => awardName(a.award)).join(' · ')}</span>}
+              <li key={r.season} className="life-season">
+                <div className="life-head">
+                  <span className="yr">{ES.common.season(r.season)}{r.current ? ` · ${TL.current}` : ''}</span>
+                  <span className="tl-club">{t && <Shield team={t} size={20} />}{t?.nickname ?? '—'}</span>
+                  {r.line && <span className="tl-line">{TL.line(r.line.games, r.line.breaches, r.line.tackles, r.line.interceptions)} · {TL.rating(r.line.rating)}</span>}
+                </div>
+                {r.items.length > 0 && (
+                  <ul className="life-items">
+                    {r.items.map((i, k) => <li key={k} className={`life-item kind-${i.kind}`}>{i.text}</li>)}
+                  </ul>
+                )}
               </li>
             );
           })}

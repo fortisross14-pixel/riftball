@@ -1,0 +1,58 @@
+/* ------------------------------------------------------------ v0.7 §5: stories with memory
+   "Vida de…" on the athlete page, the club's season chart and the Salón de la Fama. */
+
+/* Family and feuds above the life. */
+.life-ties { display: grid; gap: 4px; margin: 0 0 12px; }
+.life-ties > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; }
+.life-ties dt { font-family: var(--face-rubric); font-weight: 700; color: var(--rubric); }
+.life-ties dd { margin: 0; }
+
+/* A season per row, newest first; its moments hang from a thin thread. */
+.life-list { list-style: none; margin: 0; padding: 0; }
+.life-season { padding: 8px 0 10px; border-bottom: 1px solid rgba(163, 39, 28, 0.18); }
+.life-head { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+.life-head .tl-line { grid-column: 1 / -1; }
+.life-head .yr { font-family: var(--face-rubric); font-weight: 700; color: var(--rubric); }
+.life-head .tl-club { display: inline-flex; align-items: center; gap: 6px; }
+.life-head .tl-line { color: var(--ink-2); font-size: 0.92rem; }
+.life-items { list-style: none; margin: 6px 0 0 6px; padding: 0 0 0 16px; border-left: 2px solid rgba(154, 111, 40, 0.4); display: grid; gap: 3px; }
+.life-item { position: relative; line-height: 1.35; }
+.life-item::before { content: ''; position: absolute; left: -22px; top: 0.45em; width: 10px; height: 10px; border-radius: 50%; background: var(--vellum); border: 2px solid var(--gold-deep); }
+.life-item.kind-world, .life-item.kind-national { font-weight: 700; }
+.life-item.kind-world::before { background: var(--gold); }
+.life-item.kind-national::before { background: var(--gold-hi); }
+.life-item.kind-award::before { background: var(--lapis); border-color: var(--lapis); }
+.life-item.kind-record::before { background: var(--rubric); border-color: var(--rubric); }
+.life-item.kind-injury::before { background: var(--ink-3); border-color: var(--ink-3); }
+.life-item.kind-nemesis::before { background: var(--oxblood); border-color: var(--oxblood); }
+.life-item.kind-lineage::before, .life-item.kind-hall::before { background: var(--verdigris); border-color: var(--verdigris); }
+.life-item.kind-hall { font-weight: 700; color: var(--verdigris); }
+
+/* The club's season chart. */
+.club-chart { margin: 4px 0 8px; }
+.club-chart svg { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: rgba(122, 84, 20, 0.25); stroke-dasharray: 3 5; }
+.chart-axis { font-family: var(--face-data); font-size: 12px; fill: var(--ink-2); }
+.chart-dot { fill: var(--vellum); stroke-width: 2.5; }
+.chart-dot.is-title { fill: var(--gold); }
+.chart-star, .chart-crown { font-size: 15px; fill: var(--gold-deep); }
+.chart-crown { font-size: 18px; fill: var(--rubric); }
+
+/* The Salón de la Fama. */
+.hall-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.hall-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(163, 39, 28, 0.2); }
+.hall-list li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hall-list small { color: var(--ink-2); }
+.hall-list q { font-style: italic; color: var(--ink-2); font-size: 0.95rem; }
+.hall-pct { font-family: var(--face-display); font-size: 1.6rem; color: var(--verdigris); text-align: right; line-height: 1; }
+.hall-pct small { display: block; font-family: var(--face-data); font-size: 0.78rem; color: var(--ink-3); }
+.hall-nearly { color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  .life-head { grid-template-columns: 1fr; }
+  .life-ties > div { grid-template-columns: 1fr; gap: 0; }
+  .life-head .tl-line, .hall-list q, .hall-list small, .hall-pct small { font-size: 1rem !important; }
+  .club-chart.is-narrow .chart-axis { font-size: 16px; }
+  .hall-list li { grid-template-columns: auto minmax(0, 1fr); }
+  .hall-pct { grid-column: 2; text-align: left; }
+}

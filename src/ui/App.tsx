@@ -65,6 +65,10 @@ export default function App() {
     const before = lastWeek.current;
     lastWeek.current = weekKey;
     if (before === null || before === weekKey) return;
+    // Only play moves the calendar forward within a season or into the next one; an imported save
+    // that lands somewhere else entirely is not an event or a new season.
+    const [bs, bw] = before.split(':').map(Number);
+    if (!(bs === w0.season && w0.week > bw) && bs + 1 !== w0.season) return;
     const stage = currentStage(w0);
     if (stage.kind !== 'league') go({ kind: 'section', section: 'evento' });
     else if (Number(before.split(':')[0]) < w0.season) { setNewSeason(w0.season); go({ kind: 'section', section: 'chronicle' }); }

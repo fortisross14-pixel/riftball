@@ -5,6 +5,7 @@ import type { Match, NewsKind, Player, RecordEntry, RecordStat, Story, StoryBadg
 import { curseStory, SEASON, addStory, getPlayer, getTeam, giveNickname, impactScore, lineup, retireAge, storySeed, teamRating } from './engine';
 import { ULTIMATE_STORY, DRAMA, INJURY, LOSE_STREAK, NICKNAME_STORY, RIVAL_PREVIEW, STAR, WIN_STREAK, mascotOf, pickLine } from './i18n/es-cronica';
 import { PAISES, RECORD_STAT_ES, awardEs, habilidad, rol } from './i18n/es-mundo';
+import { addLife, legacyOffseason, legacyWeek } from './legacy';
 
 export const RECORD_STATS:RecordStat[]=['breaches','tackles','interceptions','knockouts','assists','distance','rushingYards','passingYards','mvp','gates'];
 /** Spanish labels for record statistics. */
@@ -71,6 +72,7 @@ function trackRecords(w:World,week:number){
      tell(w,line,'RECORD','milestone',scope==='season'?`${best.name.toUpperCase()} BATE EL RÉCORD DE ${label.toUpperCase()} EN UNA TEMPORADA`:`${best.name.toUpperCase()}, MÁXIMO HISTÓRICO EN ${label.toUpperCase()}`,
       `${best.name}, de ${team.name}, suma ya ${value} ${label}${scope==='season'?' esta temporada':' en su carrera'} y supera los ${rec.value} de ${rec.playerName} (temporada ${rec.season})${scope==='career'?`, que tenía el récord desde la temporada ${rec.since??rec.season}`:''}.${since}`,{teamId:team.id,playerId:best.id,importance:5});
     }
+    if(rec&&established&&!(sameHolder&&(scope==='career'||rec.season===w.season)))addLife(w,best,'record',{text:stat,n:value,ref:scope});
     setRecord(w,stat,scope,best,value);
     continue;
    }
@@ -231,6 +233,7 @@ function nicknameMilestones(w:World,week:number){
  const found=w.players.filter(p=>!p.nickname&&reasons(p)).sort((a,b)=>b.fame-a.fame||b.rating-a.rating||a.id.localeCompare(b.id))[0];
  if(!found)return;
  const why=reasons(found)!,team=getTeam(w,found.teamId),nick=giveNickname(w,found);
+ addLife(w,found,'nickname',{text:nick});
  addStory(w,'milestone',`NACE UN APODO: «${nick.toUpperCase()}»`,pickLine(NICKNAME_STORY,storySeed(w,`${found.id}:${week}`))({name:found.name,club:team.name,nick,why}),team.id,found.id,undefined,3);
 }
 
@@ -315,6 +318,7 @@ export function chronicleWeek(w:World,week:number,fixtures:Match[]){
  if(week===SEASON.LEAGUE_END)lastDances(w,w.matches.filter(m=>m.season===w.season&&m.week===SEASON.NATIONAL_SEMI));
  if(week===SEASON.WORLD_FINAL)seasonEnd(w);
  if(week===SEASON.AWARDS)awardFollowUps(w);
+ legacyWeek(w,week,fixtures);
 }
 
 // Called by the engine during the offseason, after retirements.
@@ -325,6 +329,7 @@ export function chronicleOffseason(w:World,retirees:Player[]){
   const team=getTeam(w,p.teamId) as Team|undefined;
   tell(w,line,'LAST DANCE','milestone',`${p.name.toUpperCase()} CUELGA LAS BOTAS`,`Se acabó el último baile. ${p.name} se retira tras ${p.seasons} temporadas con ${p.career.breaches} brechas, ${p.career.tackles} placajes y ${p.championships} títulos mundiales${team?`, la última etapa en ${team.name}`:''}.`,{teamId:p.teamId,playerId:p.id,importance:4});
  }
+ legacyOffseason(w);
  // Record chases that ran out of season fall short.
  for(const s of w.storylines)if(s.kind==='record'&&s.status==='active'&&s.data.scope==='season'){s.status='resolved';s.memory=`la persecución del récord que se quedó corta`;}
  // Old storylines fade: keep every active one and the most recent finished ones.

@@ -161,12 +161,8 @@
 
 /* ------------------------------------------------------------ voices, timeline, head-to-head */
 .showcase-voice { max-width: 60ch; font-style: italic; color: var(--ink-2); }
-.timeline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.timeline-list li { display: grid; grid-template-columns: 150px 140px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--vellum-3); font-size: 0.92rem; }
 .tl-club { display: flex; align-items: center; gap: 6px; }
 .tl-line { font-family: var(--face-data); }
-.tl-awards { grid-column: 2 / -1; color: var(--rubric); font-size: 0.85rem; }
-@media (max-width: 640px) { .timeline-list li { grid-template-columns: 1fr; } .tl-awards { grid-column: auto; } }
 .h2h-title { font-family: var(--face-rubric); color: var(--rubric); margin: 10px 0 4px; }
 .mascot-line { font-style: italic; color: var(--ink-2); margin-top: 10px; }
 .mascot-line b { font-style: normal; color: var(--rubric); }
