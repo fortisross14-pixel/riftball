@@ -25,8 +25,12 @@ html.is-focus .desk, html.is-focus .marginal-note { visibility: hidden; }
   border: 1px solid var(--gold-deep);
   border-radius: 8px;
 }
-.live-exit { grid-area: exit; background: none; border: 1px solid rgba(240, 207, 106, 0.5); color: var(--gold-hi); font-family: var(--face-rubric); font-size: 0.85rem; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+.live-buttons { grid-area: exit; display: flex; gap: 6px; align-items: center; }
+.live-exit { background: none; border: 1px solid rgba(240, 207, 106, 0.5); color: var(--gold-hi); font-family: var(--face-rubric); font-size: 0.85rem; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
 .live-exit:hover { background: rgba(240, 207, 106, 0.12); }
+.live-sound { display: inline-grid; place-items: center; background: none; border: 1px solid rgba(240, 207, 106, 0.5); color: var(--gold-hi); padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+.live-sound:hover { background: rgba(240, 207, 106, 0.12); }
+.live-sound.is-off { color: rgba(240, 207, 106, 0.55); border-style: dashed; }
 .live-side { grid-area: home; display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: flex-end; }
 .live-side.is-away { grid-area: away; justify-content: flex-start; }
 .live-side strong { font-family: var(--face-display); font-size: clamp(1.1rem, 2vw, 1.6rem); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -234,7 +238,7 @@ html.is-focus .desk, html.is-focus .marginal-note { visibility: hidden; }
   .live-side.is-away { justify-content: flex-end; }
   .live-side strong { font-size: 1.05rem; }
   .live-side .shield-img, .live-side svg { width: 30px; height: 36px; }
-  .live-exit { min-height: 44px; min-width: 44px; }
+  .live-exit, .live-sound { min-height: 44px; min-width: 44px; }
   .live-pitch { order: 1; flex: none; width: 100%; aspect-ratio: 1000 / 440; }
   .live-pitch .arena { height: 100%; }
   .live-controls {

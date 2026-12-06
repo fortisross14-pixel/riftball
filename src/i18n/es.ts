@@ -515,6 +515,11 @@ export const ES = {
     pageTurn: 'Animación de pasar página',
     pageTurnNote: 'Más bonita, un poco más lenta. Desactívala si el equipo va justo.',
     pageTurnOff: 'Desactivada: tu dispositivo es táctil o pide movimiento reducido.',
+    sound: 'Sonido',
+    soundOn: 'Sonido activado',
+    soundNote: 'Todo el sonido se genera en el momento: silbatos, público, tambores y fanfarrias. Se guarda solo en este navegador.',
+    soundTest: 'Probar',
+    volumes: { master: 'General', sfx: 'Jugadas', crowd: 'Público', music: 'Fanfarrias', ui: 'Botones' } as Record<'master' | 'sfx' | 'crowd' | 'music' | 'ui', string>,
   },
 
   /* ---------------------------------------------------------------- an athlete's page */
@@ -652,6 +657,8 @@ export const ES = {
       label: 'Partido en directo',
       exit: 'Salir',
       exitLabel: 'Salir del partido',
+      soundOn: 'Silenciar el sonido',
+      soundOff: 'Activar el sonido',
       toEnd: 'Ir al final',
       hidden: '–',
       kickoff: 'Antes del saque',

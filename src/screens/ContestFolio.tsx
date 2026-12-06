@@ -12,6 +12,7 @@ import { RoleGlyph } from '../art/Ornament';
 import { roman } from '../art/hash';
 import { AthleteName, Blank, HouseName, Miniature } from '../ui/bits';
 import { Term } from '../ui/Term';
+import { playCue, playEvent, setCrowd, useSoundSettings } from '../audio';
 import { ClubBadge, clubColours } from '../ui/ClubBadge';
 import { realmName } from './Tourneys';
 import { ES, GRIMBALDO_HOME, HABILIDAD_ES, coachQuote, commentary, filosofia, habilidad, mvpQuote, rareza, raza, rol } from '../i18n/es';
@@ -77,6 +78,16 @@ function Replay({ m, home, away, initiallyRevealed }: { m: Match; home: Team; aw
     return () => clearTimeout(t);
   }, [playing, revealed, index, speed, events]);
   useEffect(() => { if (revealed && playing) setPlaying(false); }, [revealed, playing]);
+  // Sound follows the playhead forward only: rewinding or jumping to the end stays quiet.
+  const heard = useRef(index);
+  useEffect(() => {
+    const before = heard.current;
+    heard.current = index;
+    if (index !== before + 1) return;
+    if (index === 0) playCue('whistle-start');
+    if (index >= events.length) { playCue('whistle-end'); return; }
+    if (index >= 0) playEvent(events[index].kind);
+  }, [index, events]);
   useEffect(() => {
     if (revealed) return;
     const onKey = (e: KeyboardEvent) => {
@@ -112,6 +123,10 @@ function useFocusMode() {
 function LiveView({ m, home, away, index, setIndex, playing, setPlaying, speed, setSpeed }: LiveProps) {
   const { world: w, go } = useGame();
   useFocusMode();
+  const [sound, setSound] = useSoundSettings();
+  // The stands murmur while the ball is in play.
+  useEffect(() => { setCrowd(playing); }, [playing]);
+  useEffect(() => () => setCrowd(false), []);
   // Callouts sit just under the score strip; on phones its height changes with long club names.
   const stripRef = useRef<HTMLElement>(null);
   const [stripH, setStripH] = useState(116);
@@ -148,7 +163,12 @@ function LiveView({ m, home, away, index, setIndex, playing, setPlaying, speed, 
   return createPortal(
     <div className="live-stage" role="region" aria-label={L.label} style={{ '--strip-h': `${stripH}px` } as CSSProperties}>
       <header className="live-strip" ref={stripRef}>
-        <button type="button" className="live-exit" onClick={exit} aria-label={L.exitLabel}>← {L.exit}</button>
+        <div className="live-buttons">
+          <button type="button" className="live-exit" onClick={exit} aria-label={L.exitLabel}>← {L.exit}</button>
+          <button type="button" className={`live-sound ${sound.on ? 'is-on' : 'is-off'}`} onClick={() => setSound({ on: !sound.on })} aria-label={sound.on ? L.soundOn : L.soundOff} aria-pressed={sound.on} title={sound.on ? L.soundOn : L.soundOff}>
+            <SpeakerIcon on={sound.on} />
+          </button>
+        </div>
         <div className="live-side" style={clubColours(home)}>
           <Shield team={home} size={42} />
           <strong>{home.nickname}</strong>
@@ -718,3 +738,12 @@ function ChallengePreview({ m, home, away, canPlay, onWatch, onQuick, disabled }
   );
 }
 
+/** A small speaker, struck through when muted. */
+function SpeakerIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none" />
+      {on ? <><path d="M16 9a4 4 0 0 1 0 6" /><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" /></> : <path d="M16 9l6 6M22 9l-6 6" />}
+    </svg>
+  );
+}

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { playCue, type Cue } from '../audio';
 import { currentFixtures, currentStage, galaItems, getTeam, lineup, seasonCoins, teamRoster } from '../engine';
 import { PredictionPicker } from './parts/PreMatchCard';
 import { clubColours } from '../ui/ClubBadge';
@@ -29,6 +30,18 @@ export function StageScreen() {
   );
 }
 
+/* ------------------------------------------------------------ sound */
+
+const sounded = new Set<string>();
+/** Plays a cue once per key, so revisiting a screen does not replay its fanfare. */
+function useCueOnce(cue: Cue, key: string, when = true) {
+  useEffect(() => {
+    if (!when || sounded.has(key)) return;
+    sounded.add(key);
+    playCue(cue);
+  }, [cue, key, when]);
+}
+
 /* ------------------------------------------------------------ showcase intro */
 
 const keyPlayer = (w: World, t: Team) => [...lineup(w, t)].sort((a, b) => b.rating - a.rating)[0];
@@ -36,6 +49,7 @@ const captainOf = (w: World, t: Team) => [...teamRoster(w, t)].sort((a, b) => b.
 
 function ShowcaseIntro({ id }: { id: ShowcaseId }) {
   const { world: w, dismissIntro, busy, locked } = useGame();
+  useCueOnce('showcase', `intro-${w.seed}-${w.season}-${id}`);
   const fixtures = currentFixtures(w);
   // The group stage has twelve games; the intro shows each club once instead.
   const pairs = id === 'world-groups' ? groupPairs(fixtures) : fixtures.map((m) => [m.home, m.away] as const);
@@ -165,6 +179,9 @@ function ShowcaseWaiting({ id }: { id: ShowcaseId }) {
 
 function ShowcaseResults({ id, fixtures }: { id: ShowcaseId; fixtures: Match[] }) {
   const { world: w, team } = useGame();
+  // Crowns get the full trophy fanfare; the other rounds just a short sting.
+  const crowned = id === 'national-finals' || id === 'grand-final';
+  useCueOnce(crowned ? 'trophy' : 'showcase', `results-${w.seed}-${w.season}-${id}`);
   if (id === 'world-groups') {
     return (
       <div className="stage-results">
@@ -242,6 +259,12 @@ function Gala() {
   const items = useMemo(() => galaItems(w).slice(0, stage.total), [w, stage.total]);
   const shown = items.slice(0, stage.revealed);
   const next = stage.revealed < stage.total;
+  // Each award revealed gets bells and applause; arriving at the gala stays quiet.
+  const heard = useRef(stage.revealed);
+  useEffect(() => {
+    if (stage.revealed > heard.current) playCue('award');
+    heard.current = stage.revealed;
+  }, [stage.revealed]);
   return (
     <div className="gala">
       <header className="gala-head">

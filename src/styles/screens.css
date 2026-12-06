@@ -71,3 +71,15 @@
 
 @media (max-width: 1250px) { .recto-pair { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .legend-grid { grid-template-columns:1fr; } }
+
+/* ------------------------------------------------------------ settings: sound */
+.sound-sliders { display: grid; gap: 8px; margin: 10px 0 6px; }
+.sound-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.5em auto; align-items: center; gap: 10px; }
+.sound-row label { font-family: var(--face-rubric); }
+.sound-row input[type='range'] { width: 100%; accent-color: var(--rubric, #9b2a1c); min-height: 32px; }
+.sound-row output { font-variant-numeric: tabular-nums; text-align: right; }
+.sound-row .ink-button { padding: 4px 10px; min-height: 32px; }
+@media (max-width: 560px) {
+  .sound-row { grid-template-columns: 1fr auto auto; }
+  .sound-row input[type='range'] { grid-column: 1 / -1; order: 3; }
+}

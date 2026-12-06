@@ -3,6 +3,7 @@ import { nfmt, useGame } from '../game/context';
 import { exportSave } from '../storage';
 import { ES } from '../i18n/es';
 import { pageTurnAllowed, usePageTurn } from '../ui/prefs';
+import { playCue, useSoundSettings, type SoundSettings } from '../audio';
 
 const T = ES.settings;
 
@@ -31,6 +32,7 @@ export function Colophon() {
           <span>{T.pageTurn}</span>
         </label>
         <p className="aside-note">{pageTurnAllowed() ? T.pageTurnNote : T.pageTurnOff}</p>
+        <SoundPanel />
       </section>
       <section className="page recto">
         <h2 className="page-head">{T.keeping}</h2>
@@ -57,6 +59,36 @@ export function Colophon() {
           </article>
         </div>
       </section>
+    </div>
+  );
+}
+
+const SLIDERS: { key: Exclude<keyof SoundSettings, 'on'>; test: Parameters<typeof playCue>[0] }[] = [
+  { key: 'master', test: 'breach' }, { key: 'sfx', test: 'knockout' }, { key: 'crowd', test: 'bigplay' },
+  { key: 'music', test: 'showcase' }, { key: 'ui', test: 'tap' },
+];
+
+/** Sound on/off and one slider per mixer group, each with a test button. */
+function SoundPanel() {
+  const [s, set] = useSoundSettings();
+  return (
+    <div className="sound-panel">
+      <h2 className="page-head small spaced">{T.sound}</h2>
+      <label className="check">
+        <input type="checkbox" checked={s.on} onChange={(e) => set({ on: e.target.checked })} />
+        <span>{T.soundOn}</span>
+      </label>
+      <div className="sound-sliders">
+        {SLIDERS.map(({ key, test }) => (
+          <div key={key} className="sound-row">
+            <label htmlFor={`vol-${key}`}>{T.volumes[key]}</label>
+            <input id={`vol-${key}`} type="range" min={0} max={100} step={5} disabled={!s.on} value={Math.round(s[key] * 100)} onChange={(e) => set({ [key]: Number(e.target.value) / 100 })} />
+            <output htmlFor={`vol-${key}`}>{Math.round(s[key] * 100)}</output>
+            <button type="button" className="ink-button" disabled={!s.on} onClick={() => playCue(test)}>{T.soundTest}</button>
+          </div>
+        ))}
+      </div>
+      <p className="aside-note">{T.soundNote}</p>
     </div>
   );
 }

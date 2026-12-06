@@ -8,6 +8,7 @@ import type { World } from '../types';
 import { currentStage, isStageComplete } from '../engine';
 import { mainAction, nextEventName, progressIndex } from '../game/nextStep';
 import { ES } from '../i18n/es';
+import { installSoundUnlock } from '../audio';
 import { Chronicle } from '../screens/Chronicle';
 import { Tourneys } from '../screens/Tourneys';
 import { Bestiary } from '../screens/Bestiary';
@@ -44,6 +45,9 @@ export default function App() {
   const [newSeason, setNewSeason] = useState<number | null>(null);
   const first = useRef(true);
   const lastWeek = useRef<string | null>(null);
+
+  // Browsers allow sound only after a gesture: the engine is built on the first tap or key.
+  useEffect(() => installSoundUnlock(), []);
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }

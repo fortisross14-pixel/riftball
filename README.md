@@ -58,6 +58,13 @@ Durante el desarrollo usa `npm run test:fast`; ejecuta `npm test` antes de publi
 - **Atletas, Clubes, Estadísticas e Historia** con trayectorias, palmarés, cara a cara con el rival, récords y el Salón de las Leyendas.
 - **Guardado automático** en IndexedDB, exportación e importación en JSON, y protección si otra pestaña escribe a la vez.
 
+## Novedades de la v0.7 (en curso)
+
+- **Sonido**, todo sintetizado con Web Audio, sin archivos de audio: silbatos, público que murmura y ruge, tambores en las BRECHAS, campana en los PORTAZOS, gong y acorde en las Definitivas, y fanfarrias en las Finales, los trofeos y la Gala. El público baja bajo los momentos grandes.
+- Botón de silencio en el partido en directo, y en **Ajustes → Sonido** un volumen por grupo (General, Jugadas, Público, Fanfarrias, Botones), con botón de prueba. Se guarda solo en este navegador.
+- El audio arranca con el primer toque o tecla, como exigen los navegadores.
+- El plan completo de la v0.7 está en `docs/prompts/v0.7.md`, y los skills de desarrollo de juegos en `.claude/skills/`.
+
 ## Novedades de la v0.6
 
 - **Las estrellas deciden**: los Legendarios y Generacionales tocan más balón, el mejor titular cuenta doble en la fuerza del equipo, dan un aura de temple en los momentos clave y crecen más rápido. Los clubes con una estrella titular llegan a la final nacional unas 2,5–3 veces más que el resto, pero los favoritos siguen perdiendo casi un tercio de las eliminatorias. Contra las dinastías, tras ganar el título nacional, un club rico del país ficha a la figura del campeón.
@@ -87,6 +94,7 @@ La simulación y el guardado se ejecutan en un Web Worker, así que la página n
 - `src/i18n/es.ts`: todo el texto de la interfaz. `src/i18n/es-mundo.ts`: nombres, clubes y frases del partido. `src/i18n/es-cronica.ts`: plantillas de noticias y personajes.
 - `src/game/`: estado del mundo (`useWorld.ts`), el worker de simulación (`sim.worker.ts`, `simCore.ts`, `simClient.ts`), el siguiente paso (`nextStep.ts`), datos del partido (`matchday.ts`) y rutas.
 - `src/screens/`: Crónica, Torneos, Partidos, Atletas, Clubes, Estadísticas, Historia, Ajustes, el evento (`Stage.tsx`) y el partido (`ContestFolio.tsx`).
+- `src/audio/`: el sonido. `mix.ts` decide qué suena en cada momento, los grupos y los ajustes (lógica pura, con tests); `synth.ts` es el motor de Web Audio con una receta por sonido; `index.ts` es lo que usa la interfaz.
 - `src/art/registry.ts` y `src/art/raster/`: escudos y retratos. Las fuentes PNG están en `raster/crests` y `raster/portraits`; `node scripts/bake-art.cjs` genera las versiones WebP en `raster/web` y las texturas en `src/styles/tex` (necesita Chrome y `playwright-core`).
 - `scripts/margins.ts` y `scripts/stories.ts`: informes de igualdad de los partidos y de variedad de la crónica.
-- Pruebas: `src/engine.test.ts`, `src/stage.test.ts`, `src/storage.test.ts`, `src/art.test.ts` (rápidas) y `src/engine.slow.test.ts` (largas).
+- Pruebas: `src/engine.test.ts`, `src/stage.test.ts`, `src/storage.test.ts`, `src/art.test.ts`, `src/audio.test.ts` (rápidas) y `src/engine.slow.test.ts` (largas).
