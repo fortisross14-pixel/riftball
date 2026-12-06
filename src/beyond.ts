@@ -11,8 +11,8 @@ import { BEYOND_HEIR, BEYOND_NEMESIS, BEYOND_STORY, FATAL_EVENT, REVENANT_AWAY, 
 
 /** Only injuries this long can be a departure. */
 export const FATAL_MIN_WEEKS = 5;
-/** Chance, in thousandths, that such an injury is a departure (about 40 a season → about one departure). */
-export const FATAL_PER_MILLE = 25;
+/** Chance, in thousandths, that such an injury is a departure (about 44 a season → under one departure). */
+export const FATAL_PER_MILLE = 18;
 /** At most this many departures a season, worldwide. */
 export const MAX_DEPARTURES = 2;
 /** Chance (in %) that someone in the Beyond ever comes back, and the shortest and longest stay. */
