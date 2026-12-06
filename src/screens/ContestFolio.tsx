@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Match, MatchEvent, Player, Team } from '../types';
 import { getPlayer, lineup, teamRating, playProfile, winChance } from '../engine';
@@ -13,6 +13,8 @@ import { roman } from '../art/hash';
 import { AthleteName, Blank, HouseName, Miniature } from '../ui/bits';
 import { Term } from '../ui/Term';
 import { playCue, playEvent, setCrowd, useSoundSettings } from '../audio';
+import { feedbackFor, matchMinutes, tierOf, type Feedback, type Tier } from '../game/feedback';
+import { useMotionPrefs } from '../ui/prefs';
 import { ClubBadge, clubColours } from '../ui/ClubBadge';
 import { realmName } from './Tourneys';
 import { ES, GRIMBALDO_HOME, HABILIDAD_ES, coachQuote, commentary, filosofia, habilidad, mvpQuote, rareza, raza, rol } from '../i18n/es';
@@ -27,12 +29,10 @@ const KIND_WORD = ES.termPlain as Record<MatchEvent['kind'], string>;
 const KIND_SHOUT = ES.term as Record<MatchEvent['kind'], string>;
 const KIND_WEIGHT: Record<MatchEvent['kind'], number> = { breach: 8, gate: 4, aftershock: 2, interception: 5, knockout: 4, fumble: 3, bigplay: 3, injury: 2, whistle: 1, penalty: 2, spark: 2, miss: 1, ultimate: 9 };
 const LOUD = new Set<MatchEvent['kind']>(['breach', 'gate', 'interception', 'knockout', 'fumble', 'spark']);
-/** Moments that get a full callout over the pitch. */
+/** Moments the commentators talk about. */
 const CALLOUT = new Set<MatchEvent['kind']>(['breach', 'gate', 'aftershock', 'spark', 'knockout', 'interception', 'bigplay', 'ultimate']);
-/** An ultimate holds the replay longer: it is the moment of the match. */
-const ULTIMATE_MS = 3200;
-/** How long a callout stays up, in milliseconds. Playback waits for it. */
-const CALLOUT_MS = 1500;
+/** Rarity rings on the pitch: the stars are visible before they do anything. */
+const STAR_RING: Partial<Record<Player['rarity'], string>> = { Legendary: '#e2b33c', Generational: '#d8344a' };
 
 /** Which side was carrying the ball when this was written down. Event x is measured from the attackers' own end. */
 function attackerOf(e: MatchEvent, m: Match): string {
@@ -67,16 +67,21 @@ function Replay({ m, home, away, initiallyRevealed }: { m: Match; home: Team; aw
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const revealed = index >= events.length;
+  const [motion] = useMotionPrefs();
+  const tiers = useMemo(() => { const len = matchMinutes(events); return events.map((e, i) => tierOf(e, events[i - 1], len)); }, [events]);
 
   // Playback steps one moment at a time; a big moment holds the stage for its callout.
   useEffect(() => {
     if (!playing || revealed) return;
     const current = index >= 0 ? events[index] : undefined;
     const base = Math.max(220, 1100 / speed);
-    const delay = current?.kind === 'ultimate' ? ULTIMATE_MS : current && CALLOUT.has(current.kind) ? Math.max(base, CALLOUT_MS) : base;
+    // Each tier holds the stage for its own time: the big cards stay readable at any speed.
+    const fb = index >= 0 ? feedbackFor(tiers[index], motion) : undefined;
+    const tier = index >= 0 ? tiers[index] : 'small';
+    const delay = !fb ? base : tier === 'ultimate' || tier === 'large' ? Math.max(base, fb.holdMs + fb.hitStopMs) : tier === 'medium' ? Math.max(base, fb.holdMs / speed) : base;
     const t = setTimeout(() => setIndex((n) => Math.min(events.length, n + 1)), delay);
     return () => clearTimeout(t);
-  }, [playing, revealed, index, speed, events]);
+  }, [playing, revealed, index, speed, events, tiers, motion]);
   useEffect(() => { if (revealed && playing) setPlaying(false); }, [revealed, playing]);
   // Sound follows the playhead forward only: rewinding or jumping to the end stays quiet.
   const heard = useRef(index);
@@ -103,12 +108,12 @@ function Replay({ m, home, away, initiallyRevealed }: { m: Match; home: Team; aw
   }, [events.length, revealed]);
 
   if (revealed) return <PostMatch m={m} home={home} away={away} onAgain={() => { setIndex(-1); setPlaying(true); }} />;
-  return <LiveView m={m} home={home} away={away} index={index} setIndex={setIndex} playing={playing} setPlaying={setPlaying} speed={speed} setSpeed={setSpeed} />;
+  return <LiveView m={m} home={home} away={away} index={index} setIndex={setIndex} playing={playing} setPlaying={setPlaying} speed={speed} setSpeed={setSpeed} tier={index >= 0 && index < events.length ? tiers[index] : undefined} motion={motion} />;
 }
 
 /* ------------------------------------------------------------ focus mode: the live view */
 
-type LiveProps = { m: Match; home: Team; away: Team; index: number; setIndex: (f: (i: number) => number) => void; playing: boolean; setPlaying: (f: boolean | ((p: boolean) => boolean)) => void; speed: number; setSpeed: (n: number) => void };
+type LiveProps = { m: Match; home: Team; away: Team; index: number; setIndex: (f: (i: number) => number) => void; playing: boolean; setPlaying: (f: boolean | ((p: boolean) => boolean)) => void; speed: number; setSpeed: (n: number) => void; tier?: Tier; motion: { reduceMotion: boolean; reduceFlash: boolean } };
 
 /** Focus mode: while a match is live, the rest of the book steps aside. */
 function useFocusMode() {
@@ -120,7 +125,7 @@ function useFocusMode() {
   }, []);
 }
 
-function LiveView({ m, home, away, index, setIndex, playing, setPlaying, speed, setSpeed }: LiveProps) {
+function LiveView({ m, home, away, index, setIndex, playing, setPlaying, speed, setSpeed, tier, motion }: LiveProps) {
   const { world: w, go } = useGame();
   useFocusMode();
   const [sound, setSound] = useSoundSettings();
@@ -142,6 +147,9 @@ function LiveView({ m, home, away, index, setIndex, playing, setPlaying, speed, 
   const shown = events.slice(0, Math.max(0, index + 1));
   const sealed = index < 0;
   const score = current ? [current.homeScore, current.awayScore] : [0, 0];
+  const fb: Feedback | undefined = current && tier ? feedbackFor(tier, motion) : undefined;
+  const actorP = current?.playerId ? getPlayer(w, current.playerId) : undefined;
+  const fxColour = current?.kind === 'ultimate' && actorP ? (STAR_RING[actorP.rarity] ?? '#f0cf6a') : current ? houseColours(current.teamId === m.home ? home : away)[0] : '#f0cf6a';
 
   const starters = (t: Team): Player[] => {
     const ids = m.report?.starters[t.id];
@@ -189,9 +197,14 @@ function LiveView({ m, home, away, index, setIndex, playing, setPlaying, speed, 
       </header>
 
       <div className="live-pitch">
-        <Arena m={m} home={home} away={away} events={shown} current={current} homeEight={homeEight} awayEight={awayEight} />
-        {current?.kind === 'ultimate' && <UltimateCallout key={index} event={current} m={m} home={home} away={away} />}
-        {current && current.kind !== 'ultimate' && CALLOUT.has(current.kind) && <Callout key={index} event={current} m={m} home={home} away={away} />}
+        <PitchFx index={index} feedback={fb} colour={fxColour}>
+          <Arena m={m} home={home} away={away} events={shown} current={current} homeEight={homeEight} awayEight={awayEight} />
+        </PitchFx>
+        <div className="live-moment">
+          {current && fb?.show === 'full' && <UltimateCallout key={index} event={current} m={m} home={home} away={away} holdMs={fb.holdMs + fb.hitStopMs} />}
+          {current && fb?.show === 'big' && <Callout key={index} event={current} m={m} home={home} away={away} holdMs={fb.holdMs} />}
+          {current && fb?.show === 'side' && <SideCallout key={index} event={current} m={m} home={home} away={away} holdMs={Math.max(700, fb.holdMs / speed)} />}
+        </div>
         {sealed && <div className="live-prematch"><PreMatchCard m={m} home={home} away={away} compact /></div>}
       </div>
 
@@ -238,10 +251,10 @@ function AbilityNote({ e }: { e: MatchEvent }) {
 }
 
 /** The ultimate callout: nearly the whole pitch, the rarity's colours, the ability in big letters. */
-function UltimateCallout({ event, m, home, away }: { event: MatchEvent; m: Match; home: Team; away: Team }) {
+function UltimateCallout({ event, m, home, away, holdMs }: { event: MatchEvent; m: Match; home: Team; away: Team; holdMs: number }) {
   const { player } = useGame();
   const [shown, setShown] = useState(true);
-  useEffect(() => { const t = setTimeout(() => setShown(false), ULTIMATE_MS - 200); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => setShown(false), holdMs - 200); return () => clearTimeout(t); }, [holdMs]);
   const p = event.playerId ? player(event.playerId) : undefined;
   if (!shown || !p) return null;
   const side = event.teamId === m.home ? home : away;
@@ -264,11 +277,21 @@ function UltimateCallout({ event, m, home, away }: { event: MatchEvent; m: Match
 
 /** Two voices trade a line on each big moment: Grimbaldo cheers for his homeland, Ébano reads the numbers. */
 function Booth({ m, events, home, away }: { m: Match; events: MatchEvent[]; home: Team; away: Team }) {
-  const lastBig = [...events].reverse().find((e) => CALLOUT.has(e.kind));
+  // One memory per match: each big moment gets its lines once (stable across re-renders and
+  // rewinds), and no line repeats in the match until its pool runs dry.
+  const memory = useRef<{ match: string; used: Set<string>; byIndex: Map<number, { grimbaldo: string; ebano: string }> }>({ match: '', used: new Set(), byIndex: new Map() });
+  if (memory.current.match !== m.id) memory.current = { match: m.id, used: new Set(), byIndex: new Map() };
+  let idx = events.length - 1;
+  while (idx >= 0 && !CALLOUT.has(events[idx].kind)) idx--;
+  const lastBig = idx >= 0 ? events[idx] : undefined;
   if (!lastBig) return <div className="live-booth is-quiet" aria-hidden="true" />;
   const side = lastBig.teamId === m.home ? home : away;
-  const count = events.filter((e) => e.kind === lastBig.kind).length;
-  const lines = commentary(lastBig.kind, { home: side.region === GRIMBALDO_HOME, minute: lastBig.minute, score: `${lastBig.homeScore}-${lastBig.awayScore}`, count }, `${m.id}-${events.length}`);
+  let lines = memory.current.byIndex.get(idx);
+  if (!lines) {
+    const count = events.filter((e) => e.kind === lastBig.kind).length;
+    lines = commentary(lastBig.kind, { home: side.region === GRIMBALDO_HOME, minute: lastBig.minute, score: `${lastBig.homeScore}-${lastBig.awayScore}`, count }, `${m.id}-${idx}`, memory.current.used);
+    memory.current.byIndex.set(idx, lines);
+  }
   return (
     <div className="live-booth" aria-live="polite">
       <p><b>{ES.commentators.grimbaldo}:</b> {lines.grimbaldo}</p>
@@ -278,13 +301,83 @@ function Booth({ m, events, home, away }: { m: Match; events: MatchEvent[]; home
   );
 }
 
+/* ------------------------------------------------------------ the medium moment: a small card at the side */
+
+/** A compact card in the pitch's corner (under the pitch on phones): who and what, never over the play. */
+function SideCallout({ event, m, home, away, holdMs }: { event: MatchEvent; m: Match; home: Team; away: Team; holdMs: number }) {
+  const { player } = useGame();
+  const [shown, setShown] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setShown(false), holdMs); return () => clearTimeout(t); }, [holdMs]);
+  if (!shown) return null;
+  const side = event.teamId === m.home ? home : away;
+  const p = event.playerId ? player(event.playerId) : undefined;
+  const [c, metal] = houseColours(side);
+  const ability = event.kind === 'spark' && p ? HABILIDAD_ES[p.ability] : undefined;
+  const word = ability ? `${ES.term.spark} ¡${ability.nombre.toUpperCase()}!` : KIND_SHOUT[event.kind];
+  const name = p ? (p.nickname ? `«${p.nickname}»` : p.name.split(' ').slice(1).join(' ') || p.name) : side.nickname;
+  return (
+    <div className={`side-callout kind-${event.kind} is-${event.teamId === m.home ? 'home' : 'away'}`} role="status" aria-label={ES.callout.label} style={{ '--side': c, '--metal': metal, '--hold': `${holdMs}ms` } as CSSProperties}>
+      <div className="side-callout-portrait">{p ? <Portrait player={p} house={[c, metal]} size={56} /> : <Shield team={side} size={48} />}</div>
+      <div className="side-callout-body">
+        <span className="side-callout-word">{word}</span>
+        <strong className="side-callout-name">{name}</strong>
+        <span className="side-callout-who">{side.nickname} · {event.homeScore}–{event.awayScore}</span>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ pitch juice: hit-stop, shake and flash */
+
+/** Decaying shake from summed sines (smooth, never a random buzz), after an optional freeze. */
+function shakeFrames(strength: 'light' | 'heavy', hitStopMs: number, total: number): Keyframe[] {
+  const amp = strength === 'heavy' ? 11 : 4;
+  const frames: Keyframe[] = [{ offset: 0, transform: 'translate(0,0) scale(1)' }];
+  const stop = hitStopMs / total;
+  // The freeze: the frame punches in slightly and holds still.
+  if (hitStopMs > 0) frames.push({ offset: Math.min(0.05, stop / 3), transform: 'translate(0,0) scale(1.035)' }, { offset: stop, transform: 'translate(0,0) scale(1.035)' });
+  const steps = 14;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const decay = (1 - t) ** 2;
+    const x = amp * decay * Math.sin(t * 17);
+    const y = amp * 0.7 * decay * Math.sin(t * 23);
+    const r = (strength === 'heavy' ? 0.6 : 0.2) * decay * Math.sin(t * 11);
+    frames.push({ offset: stop + (1 - stop) * t, transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${i === steps ? 1 : 1 + 0.035 * decay * (hitStopMs > 0 ? 1 : 0)})` });
+  }
+  return frames;
+}
+
+/** Wraps the pitch and plays the moment's shake and flash with the Web Animations API, so the players keep moving smoothly. */
+function PitchFx({ index, feedback, colour, children }: { index: number; feedback?: Feedback; colour: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const flash = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!feedback) return;
+    const shakeMs = feedback.shake === 'heavy' ? 750 : 380;
+    if (feedback.shake !== 'none' && box.current?.animate) {
+      box.current.animate(shakeFrames(feedback.shake, feedback.hitStopMs, shakeMs + feedback.hitStopMs), { duration: shakeMs + feedback.hitStopMs, easing: 'linear' });
+    }
+    if (feedback.flash !== 'none' && flash.current?.animate) {
+      const peak = feedback.flash === 'flash' ? (feedback.show === 'full' ? 0.6 : 0.4) : 0.18;
+      flash.current.animate([{ opacity: 0 }, { opacity: peak, offset: 0.08 }, { opacity: 0 }], { duration: feedback.flash === 'flash' ? 420 : 700, easing: 'ease-out', delay: feedback.hitStopMs });
+    }
+  }, [index]); // one burst per moment
+  return (
+    <div className="pitch-fx" ref={box}>
+      {children}
+      <div className={`pitch-flash ${feedback?.flash === 'tint' ? 'is-tint' : ''}`} ref={flash} style={{ '--fx': colour } as CSSProperties} aria-hidden="true" />
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------ the big-moment callout */
 
 /** Who did it, what they did, and the new score. It sits over the pitch, never over the score strip. */
-function Callout({ event, m, home, away }: { event: MatchEvent; m: Match; home: Team; away: Team }) {
+function Callout({ event, m, home, away, holdMs }: { event: MatchEvent; m: Match; home: Team; away: Team; holdMs: number }) {
   const { player } = useGame();
   const [shown, setShown] = useState(true);
-  useEffect(() => { const t = setTimeout(() => setShown(false), CALLOUT_MS); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => setShown(false), holdMs); return () => clearTimeout(t); }, [holdMs]);
   if (!shown) return null;
   const side = event.teamId === m.home ? home : away;
   const p = event.playerId ? player(event.playerId) : undefined;
@@ -506,6 +599,7 @@ function Arena({ m, home, away, events, current, homeEight, awayEight }: { m: Ma
           return (
             <g key={`${side}-${i}`} className={`token ${lit ? 'is-lit' : ''}`} style={{ transform: `translate(${toX(s.x)}px, ${s.y}px)` }}>
               {lit && <circle r={21} fill="none" stroke="#f0cf6a" strokeWidth={3} className="token-halo" />}
+              {p && STAR_RING[p.rarity] && <circle r={18} fill="none" stroke={STAR_RING[p.rarity]} strokeWidth={3} strokeDasharray={p.rarity === 'Generational' ? '6 3' : undefined} className="token-star" />}
               <circle r={14} fill={String(c)} stroke={String(mtl)} strokeWidth={3} />
               <circle r={14} fill="none" stroke="#1b120c" strokeWidth={1.2} />
               <text y={5} textAnchor="middle" fontFamily="var(--face-data)" fontWeight={700} fontSize={13} fill={String(mtl)}>{i + 1}</text>

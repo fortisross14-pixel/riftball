@@ -515,6 +515,9 @@ export const ES = {
     pageTurn: 'Animación de pasar página',
     pageTurnNote: 'Más bonita, un poco más lenta. Desactívala si el equipo va justo.',
     pageTurnOff: 'Desactivada: tu dispositivo es táctil o pide movimiento reducido.',
+    reduceMotion: 'Reducir movimiento (sin temblores ni pausas dramáticas)',
+    reduceFlash: 'Reducir destellos (un tinte suave en vez de un fogonazo)',
+    motionNote: 'Afecta a los grandes momentos del partido. Por defecto siguen la preferencia de tu sistema.',
     sound: 'Sonido',
     soundOn: 'Sonido activado',
     soundNote: 'Todo el sonido se genera en el momento: silbatos, público, tambores y fanfarrias. Se guarda solo en este navegador.',
@@ -833,27 +836,57 @@ export const coachQuote = (margin: number, seed: number | string) => line(margin
 /** Two voices in the booth: Grimbaldo loves his homeland, Ébano loves numbers. */
 export const GRIMBALDO_HOME = 0;
 const GRIMBALDO = {
-  happy: ['¡ESO ES PEDRAVELO, SEÑORES! ¡ROCA Y CORAZÓN!', '¡Lo sabía! ¡Lo dije en mil novecientos…! Bueno, lo dije.', '¡Que alguien me traiga un pañuelo, que lloro de orgullo!'],
-  sour: ['Bah. Suerte. Pura suerte de forastero.', 'En mis tiempos eso era falta. Y en los de mi abuelo, cárcel.', 'Muy bonito, muy bonito… para quien le guste lo bonito.'],
-  neutral: ['¡Qué jugada! Aunque en Pedravelo la habríamos hecho mejor.', 'Interesante. Muy interesante. ¿Ha terminado ya?', '¡Esto sí es Riftball! Casi tanto como el de antes.'],
+  happy: ['¡ESO ES PEDRAVELO, SEÑORES! ¡ROCA Y CORAZÓN!', '¡Lo sabía! ¡Lo dije en mil novecientos…! Bueno, lo dije.', '¡Que alguien me traiga un pañuelo, que lloro de orgullo!', '¡Mi abuelo se levantaría de la tumba para aplaudir eso!', '¡Así se juega en la tierra buena! ¡Toma nota, Ébano!', '¡Lo he gritado tan fuerte que me ha oído mi pueblo entero!'],
+  sour: ['Bah. Suerte. Pura suerte de forastero.', 'En mis tiempos eso era falta. Y en los de mi abuelo, cárcel.', 'Muy bonito, muy bonito… para quien le guste lo bonito.', 'Eso lo hace mi sobrina con los ojos cerrados. Y mi sobrina es una cabra.', 'Que lo revise el árbitro. Y luego otro árbitro.', 'No pienso aplaudir. Bueno, un poquito. No.'],
+  neutral: ['¡Qué jugada! Aunque en Pedravelo la habríamos hecho mejor.', 'Interesante. Muy interesante. ¿Ha terminado ya?', '¡Esto sí es Riftball! Casi tanto como el de antes.', 'Correcto. Ni frío ni caliente. Como la sopa de la cabina.', 'Bien, bien. Despiértenme cuando juegue alguien de Pedravelo.', 'He visto mejores. También peores. Sobre todo peores.'],
 };
 const EBANO: Record<string, readonly string[]> = {
-  breach: ['Brecha número {n} del partido. Marcador: {s}.', 'Cinco puntos en el minuto {m}. Estadísticamente, previsible.'],
-  gate: ['Portazo: dos puntos. El porcentaje de acierto sube.', 'Minuto {m}, dos puntos. Eficaz, no bonito.'],
-  aftershock: ['Réplica convertida. El punto extra cuenta igual que los demás.', 'Uno más. Los pequeños números ganan partidos.'],
-  spark: ['Chispa gastada. Les queda una, como mucho.', 'Uso de habilidad en el minuto {m}. Correcto.'],
-  knockout: ['KO número {n}. La Dra. Plumilla ya va de camino.', 'Placaje de alto impacto. Lo anoto.'],
-  interception: ['Robo. Cambio de posesión en el minuto {m}.', 'Pase interceptado. Ese riesgo no compensaba.'],
-  bigplay: ['Carrera larga. Muy por encima de la media.', 'Ganancia notable. La defensa, notablemente ausente.'],
-  ultimate: ['Definitiva activada. Probabilidad previa de este momento: ínfima. La anoto igualmente.', 'Una Definitiva en el minuto {m}. Mis modelos no contemplan esto. Mis modelos lloran.', 'Esto no sale en ninguna tabla. Lo voy a enmarcar.'],
+  breach: ['Brecha número {n} del partido. Marcador: {s}.', 'Cinco puntos en el minuto {m}. Estadísticamente, previsible.', 'La defensa ha cedido. Lo dejo por escrito.', 'Brecha. El público hace ruido; yo hago números.'],
+  gate: ['Portazo: dos puntos. El porcentaje de acierto sube.', 'Minuto {m}, dos puntos. Eficaz, no bonito.', 'Portazo. Puntos pequeños, deudas grandes.', 'Dos más al casillero. Marcador: {s}.'],
+  aftershock: ['Réplica convertida. El punto extra cuenta igual que los demás.', 'Uno más. Los pequeños números ganan partidos.', 'Réplica. Nadie la celebra; todos la necesitan.', 'Un punto en el minuto {m}. Contabilizado.'],
+  spark: ['Chispa gastada. Les queda una, como mucho.', 'Uso de habilidad en el minuto {m}. Correcto.', 'Chispa número {n}. El reglamento lo permite, por desgracia.', 'Habilidad activada. Ajusto mis previsiones.'],
+  knockout: ['KO número {n}. La Dra. Plumilla ya va de camino.', 'Placaje de alto impacto. Lo anoto.', 'Alguien no se levanta. Anoto el minuto: {m}.', 'Choque registrado. El seguro médico, preocupado.'],
+  interception: ['Robo. Cambio de posesión en el minuto {m}.', 'Pase interceptado. Ese riesgo no compensaba.', 'Robo número {n}. La posesión es un concepto frágil.', 'Lectura defensiva perfecta. Raro, pero perfecto.'],
+  bigplay: ['Carrera larga. Muy por encima de la media.', 'Ganancia notable. La defensa, notablemente ausente.', 'Metros y metros. Mi cinta métrica no da para tanto.', 'Carrera larga en el minuto {m}. La anoto en rojo.'],
+  ultimate: ['Definitiva activada. Probabilidad previa de este momento: ínfima. La anoto igualmente.', 'Una Definitiva en el minuto {m}. Mis modelos no contemplan esto. Mis modelos lloran.', 'Esto no sale en ninguna tabla. Lo voy a enmarcar.', 'Definitiva. Voy a tener que inventar una columna nueva.'],
 };
-const GRIMBALDO_ULTIMATE = ['¡POR LAS BARBAS DE MI ABUELO! ¡ESO ES UNA DEFINITIVA!', '¡Que paren el mundo! ¡He visto esto una vez en Pedravelo y casi me muero!', '¡Me he caído de la silla! ¡Que alguien me levante, que quiero verlo otra vez!'];
-export function commentary(kind: string, ctx: { home: boolean; minute: number; score: string; count: number }, seed: number | string) {
+const GRIMBALDO_ULTIMATE = ['¡POR LAS BARBAS DE MI ABUELO! ¡ESO ES UNA DEFINITIVA!', '¡Que paren el mundo! ¡He visto esto una vez en Pedravelo y casi me muero!', '¡Me he caído de la silla! ¡Que alguien me levante, que quiero verlo otra vez!', '¡ESO! ¡ESO! ¡No sé lo que ha sido, pero ESO!'];
+/**
+ * Picks a line not yet in `used` and records it. Once every option has been said, the pool
+ * starts over (never with the line just said), so a long match cycles instead of repeating.
+ */
+export function freshLine(options: readonly string[], seed: number | string, used?: Set<string>): string {
+  const first = line(options, seed);
+  if (!used) return first;
+  const start = options.indexOf(first);
+  const pick = () => {
+    for (let i = 0; i < options.length; i++) {
+      const o = options[(start + i) % options.length];
+      if (!used.has(o)) { used.add(o); return o; }
+    }
+    return undefined;
+  };
+  const got = pick();
+  if (got) return got;
+  const last = [...used].reverse().find((o) => options.includes(o));
+  for (const o of options) used.delete(o);
+  if (last && options.length > 1) used.add(last); // not the line just said
+  const again = pick() ?? first;
+  if (last) used.delete(last);
+  used.add(again);
+  return again;
+}
+
+/**
+ * The booth's two lines for one moment. Pass the same `used` set for a whole match and no
+ * line repeats until its pool runs dry.
+ */
+export function commentary(kind: string, ctx: { home: boolean; minute: number; score: string; count: number }, seed: number | string, used?: Set<string>) {
   const g = kind === 'ultimate' ? GRIMBALDO_ULTIMATE : ctx.home ? GRIMBALDO.happy : line([GRIMBALDO.sour, GRIMBALDO.sour, GRIMBALDO.neutral], `${seed}-mood`);
   const e = EBANO[kind] ?? ['Anotado.'];
   return {
-    grimbaldo: line(g, `${seed}-g`),
-    ebano: line(e, `${seed}-e`).replace('{n}', String(ctx.count)).replace('{m}', String(ctx.minute)).replace('{s}', ctx.score),
+    grimbaldo: freshLine(g, `${seed}-g`, used),
+    ebano: freshLine(e, `${seed}-e`, used).replace('{n}', String(ctx.count)).replace('{m}', String(ctx.minute)).replace('{s}', ctx.score),
   };
 }
 

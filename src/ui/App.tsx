@@ -22,7 +22,7 @@ import { Annals } from '../screens/Annals';
 import { Colophon } from '../screens/Colophon';
 import { StageScreen } from '../screens/Stage';
 import { Tour } from './Tour';
-import { usePageTurn } from './prefs';
+import { applyMotionClasses, usePageTurn } from './prefs';
 
 // Six main sections; Ajustes sits behind the gear in the header.
 const RIBBONS: { section: Section; name: string; silk: string }[] = [
@@ -48,6 +48,7 @@ export default function App() {
 
   // Browsers allow sound only after a gesture: the engine is built on the first tap or key.
   useEffect(() => installSoundUnlock(), []);
+  useEffect(() => applyMotionClasses(), []);
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }

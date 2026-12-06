@@ -21,3 +21,39 @@ export function usePageTurn(): [boolean, (on: boolean) => void] {
   const set = useCallback((value: boolean) => { write(PAGE_TURN, value); setOn(value); window.dispatchEvent(new Event(EVENT)); }, []);
   return [on && pageTurnAllowed(), set];
 }
+
+/* ------------------------------------------------------------ accessibility: motion and flashing */
+
+const REDUCE_MOTION = 'riftball-reduce-motion';
+const REDUCE_FLASH = 'riftball-reduce-flash';
+const systemReduce = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+export type MotionPrefs = { reduceMotion: boolean; reduceFlash: boolean };
+
+/** Both default to the system's "reduce motion" setting, and the player can change either. */
+export const readMotionPrefs = (): MotionPrefs => ({ reduceMotion: read(REDUCE_MOTION, systemReduce()), reduceFlash: read(REDUCE_FLASH, systemReduce()) });
+
+/** Reflects the settings as classes on <html>, so CSS can switch effects off everywhere. */
+export function applyMotionClasses(p: MotionPrefs = readMotionPrefs()) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle('reduce-motion', p.reduceMotion);
+  document.documentElement.classList.toggle('reduce-flash', p.reduceFlash);
+}
+
+export function useMotionPrefs(): [MotionPrefs, (next: Partial<MotionPrefs>) => void] {
+  const [p, setP] = useState(readMotionPrefs);
+  useEffect(() => {
+    const sync = () => setP(readMotionPrefs());
+    window.addEventListener(EVENT, sync);
+    return () => window.removeEventListener(EVENT, sync);
+  }, []);
+  const set = useCallback((next: Partial<MotionPrefs>) => {
+    if (next.reduceMotion !== undefined) write(REDUCE_MOTION, next.reduceMotion);
+    if (next.reduceFlash !== undefined) write(REDUCE_FLASH, next.reduceFlash);
+    const now = readMotionPrefs();
+    applyMotionClasses(now);
+    setP(now);
+    window.dispatchEvent(new Event(EVENT));
+  }, []);
+  return [p, set];
+}

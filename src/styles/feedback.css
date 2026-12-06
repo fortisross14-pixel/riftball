@@ -1,0 +1,67 @@
+/* ------------------------------------------------------------ v0.7: feedback by tier
+   small: ticker only · medium: a side card · large: the big card + light shake + flash
+   ultimate: the whole stage, a brief freeze, heavy shake and a flash in the rarity's colour */
+
+.pitch-fx { position: relative; width: 100%; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.pitch-flash { position: absolute; inset: 0; border-radius: 14px; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #fffbe8 0%, var(--fx) 75%); }
+.pitch-flash.is-tint { background: var(--fx); }
+
+/* The moment layer covers the pitch on large screens; callouts place themselves inside it. */
+.live-moment { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+
+/* medium: a compact card in the scoring side's top corner, never over the middle of the play */
+.side-callout {
+  position: absolute; top: 12px;
+  display: grid; grid-template-columns: 56px minmax(0, auto); align-items: center; gap: 10px;
+  max-width: min(340px, 46%); padding: 6px 12px 6px 6px;
+  background: rgba(27, 18, 12, 0.94); color: #fff6dc;
+  border: 2px solid var(--metal); border-left: 6px solid var(--side); border-radius: 8px;
+  animation: side-in var(--hold, 1000ms) var(--ease-out) forwards;
+}
+.side-callout.is-home { left: 14px; }
+.side-callout.is-away { right: 14px; border-left-width: 2px; border-right: 6px solid var(--side); }
+.side-callout-portrait { width: 56px; height: 56px; border-radius: 6px; overflow: hidden; background: var(--side); display: grid; place-items: center; }
+.side-callout-portrait > * { width: 100% !important; height: 100% !important; }
+.side-callout-body { display: flex; flex-direction: column; min-width: 0; }
+.side-callout-word { font-family: var(--face-display); font-weight: 900; font-size: 1.05rem; line-height: 1; color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-callout-name { font-family: var(--face-display); font-size: 1.25rem; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-callout-who { font-size: 0.78rem; color: #e8d9b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-callout.kind-knockout { border-color: #d4473a; }
+.side-callout.kind-spark { border-color: #b07aff; }
+@keyframes side-in {
+  0% { opacity: 0; transform: translateY(-10px); }
+  12% { opacity: 1; transform: none; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* stars carry a ring on the pitch */
+.token-star { pointer-events: none; }
+
+/* reduced motion: cards fade in place, nothing slides, scales or shakes */
+@keyframes fade-hold { 0% { opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+html.reduce-motion .callout, html.reduce-motion .side-callout, html.reduce-motion .ultimate-callout { animation-name: fade-hold !important; transform: none; }
+html.reduce-motion .callout { transform: translateX(-50%); }
+html.reduce-motion .live-digits b, html.reduce-motion .burst { animation: none !important; }
+html.reduce-motion .leaf { display: none !important; }
+
+/* phones and portrait screens: the moment sits UNDER the pitch, in a reserved slot, so it never covers the play.
+   Only the ultimate takes the screen: that is the point of it. */
+@media (max-width: 760px), (orientation: portrait) {
+  .live-pitch { aspect-ratio: auto !important; flex-direction: column; align-items: stretch; }
+  .pitch-fx { aspect-ratio: 1000 / 440; height: auto; flex: none; }
+  .pitch-fx .arena { height: 100%; }
+  .live-moment { position: static; inset: auto; min-height: 76px; display: grid; align-content: start; }
+  .live-pitch:has(.live-prematch) .live-moment { display: none; }
+  .live-moment .callout, .live-moment .side-callout {
+    position: static; inset: auto; transform: none; width: auto; max-width: none; margin: 0;
+    animation-name: fade-hold;
+  }
+  .live-moment .callout { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; padding: 6px 10px 6px 6px; }
+  .live-moment .callout-portrait { width: 64px; height: 64px; }
+  .live-moment .callout-name { font-size: 1.4rem; }
+  .live-moment .callout-word { font-size: 1.1rem; }
+  .live-moment .callout-score { display: block; font-size: 1.2rem; }
+  .live-moment .side-callout { grid-template-columns: 48px minmax(0, 1fr); }
+  .live-moment .side-callout-portrait { width: 48px; height: 48px; }
+}

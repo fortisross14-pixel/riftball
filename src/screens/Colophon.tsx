@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { nfmt, useGame } from '../game/context';
 import { exportSave } from '../storage';
 import { ES } from '../i18n/es';
-import { pageTurnAllowed, usePageTurn } from '../ui/prefs';
+import { pageTurnAllowed, useMotionPrefs, usePageTurn } from '../ui/prefs';
 import { playCue, useSoundSettings, type SoundSettings } from '../audio';
 
 const T = ES.settings;
@@ -11,6 +11,7 @@ export function Colophon() {
   const { world: w, go, locked, importFile, newUniverse } = useGame();
   const input = useRef<HTMLInputElement>(null);
   const [pageTurn, setPageTurn] = usePageTurn();
+  const [motion, setMotion] = useMotionPrefs();
   const games = w.totalGames ?? w.matches.filter((m) => m.homeScore !== null).length;
   return (
     <div className="spread colophon">
@@ -32,6 +33,15 @@ export function Colophon() {
           <span>{T.pageTurn}</span>
         </label>
         <p className="aside-note">{pageTurnAllowed() ? T.pageTurnNote : T.pageTurnOff}</p>
+        <label className="check">
+          <input type="checkbox" checked={motion.reduceMotion} onChange={(e) => setMotion({ reduceMotion: e.target.checked })} />
+          <span>{T.reduceMotion}</span>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={motion.reduceFlash} onChange={(e) => setMotion({ reduceFlash: e.target.checked })} />
+          <span>{T.reduceFlash}</span>
+        </label>
+        <p className="aside-note">{T.motionNote}</p>
         <SoundPanel />
       </section>
       <section className="page recto">
