@@ -1,15 +1,5 @@
-/* ------------------------------------------------------------ the one control bar */
+/* ------------------------------------------------------------ the command bar's buttons (layout in nav.css) */
 
-.control-bar {
-  margin: 0 var(--page-pad);
-  padding: 8px 14px;
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  border-top: 1px solid rgba(154, 111, 40, 0.38);
-  border-bottom: 1px solid rgba(154, 111, 40, 0.38);
-  background: rgba(73, 48, 25, 0.07);
-}
-.control-bar .season-progress { flex: 1 1 520px; margin: 0; }
-.control-bar .season-progress li { padding: 0 7px 0 13px; font-size: 0.66rem; letter-spacing: 0.02em; }
 .control-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .control-simulate { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.1; padding: 6px 10px; }
 .control-simulate strong { font-size: 0.86rem; }
@@ -19,7 +9,6 @@
 .control-main small { font-size: 0.8rem; }
 
 @media (max-width: 760px) {
-  .control-bar { margin: 0 12px; padding: 8px 6px; }
   .control-actions { width: 100%; justify-content: stretch; }
   .control-actions > * { flex: 1 1 auto; }
   .control-main { min-width: 0; }
@@ -161,14 +150,6 @@
 .term:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
 
 /* ------------------------------------------------------------ what happens now */
-.now-banner { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 10px 16px; margin-bottom: 8px; border: 1px solid var(--gold-deep); background: rgba(240, 207, 106, 0.12); border-radius: 6px; }
-.now-col { display: flex; flex-direction: column; min-width: 0; }
-.now-kicker { font-family: var(--face-rubric); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--rubric); }
-.now-col strong { font-family: var(--face-display); font-size: 1.25rem; line-height: 1.1; }
-.now-go { margin-left: auto; }
-.now-go small { display: block; font-size: 0.75rem; }
-.now-banner .turn-page { padding: 8px 30px 8px 12px; }
-.now-banner .turn-page strong { font-size: 1.15rem; }
 
 /* ------------------------------------------------------------ first-run tour */
 .tour-slip { max-width: 520px; text-align: left; }

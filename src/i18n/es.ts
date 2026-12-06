@@ -257,6 +257,7 @@ export const ES = {
     refresh: 'Cargar la copia más reciente',
   },
   headband: {
+    title: 'Calendario de la temporada',
     when: (season: number, stage: string) => `Temporada ${season} · ${stage}`,
     round: (week: number) => `Jornada ${week}`,
     calendar: (week: number, stage: string) => `Semana ${week} de 30, ${stage}`,
@@ -731,6 +732,7 @@ export const ES = {
     nextAt: (event: string, week: number) => `${event} (semana ${week})`,
     nextNow: (event: string) => `${event}: ¡ya está aquí!`,
     pending: 'Hay un evento esperándote.',
+    nextShort: 'Próximo',
   },
   glossary: {
     label: 'Glosario',

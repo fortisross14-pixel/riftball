@@ -1,4 +1,4 @@
-// What the main button does next, in words, shared by the control bar and the Crónica banner.
+// What the main button does next, in words, for the one command bar.
 // It always matches what the engine will do when the button is pressed.
 import type { World } from '../types';
 import { SEASON, currentStage, isStageComplete, pendingFixtures } from '../engine';
@@ -43,3 +43,17 @@ export function nextEventName(w: World): string {
   return at === 0 || at === 7 ? ES.progress[1] : ES.progress[Math.min(7, at + 1)];
 }
 
+
+const EVENT_WEEK = [SEASON.NATIONAL_FINAL, SEASON.WORLD_GROUPS, SEASON.WORLD_SEMI, SEASON.WORLD_FINAL, SEASON.AWARDS, SEASON.MARKET, SEASON.NEW_SEASON];
+
+/** The two short lines of the command bar: where the season is, and what comes next. */
+export function seasonStatus(w: World): { now: string; next: string; waiting: boolean } {
+  const at = progressIndex(w);
+  const next = nextEventName(w);
+  const nextWeek = at === 0 || at === 7 ? SEASON.NATIONAL_FINAL : EVENT_WEEK[Math.min(EVENT_WEEK.length - 1, at)];
+  return {
+    now: ES.now.week(ES.progress[at], w.week),
+    next: at === 0 || at === 7 ? ES.now.nextAt(next, nextWeek) : ES.now.nextNow(ES.progress[at]),
+    waiting: currentStage(w).kind !== 'league' && !isStageComplete(w),
+  };
+}

@@ -1,0 +1,112 @@
+/* ------------------------------------------------------------ v0.7 §3: clean navigation
+   One command bar (who, where, what next, the buttons), event pages as one wide page,
+   page transitions that never hold up a click, and a phone layout that starts with content. */
+
+.book > .command-bar { position: relative; z-index: 3; }
+.command-bar {
+  margin: 0 var(--page-pad);
+  padding: 16px 0 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 24px;
+  border-bottom: 1px solid rgba(154, 111, 40, 0.45);
+}
+.command-id { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.command-bar .wordmark { font-size: 1.9rem; }
+.command-bar .colophon-link { font-size: 0.92rem; padding: 4px 0; }
+.command-status { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.2; }
+.command-status strong { font-family: var(--face-rubric); font-weight: 700; font-size: 1.12rem; color: var(--ink); }
+.command-status span { font-size: 1rem; color: var(--ink-2); }
+.command-status b { color: var(--rubric); font-weight: 700; }
+.command-bar .control-actions { margin-left: 0; flex-wrap: nowrap; }
+.command-bar .control-main { padding: 8px 30px 8px 12px; min-width: 200px; }
+.command-bar .control-main strong { font-size: 1.22rem; }
+.control-event { white-space: nowrap; }
+.control-event.gilt-button { padding: 10px 16px; font-size: 1rem; }
+
+/* The calendar and the phase strip, now in Torneos. */
+.season-calendar { padding-top: 18px; padding-bottom: 6px; }
+.season-calendar .season-progress { margin: 8px 0 12px; }
+.season-calendar { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.season-calendar .calendar { max-width: 860px; }
+.season-calendar .calendar ol { grid-template-columns: repeat(30, minmax(0, 1fr)); }
+.season-calendar .calendar li { min-width: 0; }
+
+/* The masthead no longer needs room for a corner tab, and every ribbon fits its name. */
+.masthead { padding: 0 8px; }
+.ribbon { width: clamp(84px, 8.2vw, 112px); }
+
+/* Event pages and matches are one wide page: no fold down the middle. */
+.book.is-wide .gutter-shade { display: none; }
+/* The main button of an event screen stays in reach without scrolling. */
+.showcase-go { position: sticky; bottom: 14px; z-index: 6; box-shadow: 0 6px 18px rgba(40, 25, 10, 0.35); }
+
+/* Page transitions: quick, and they never delay a click (the page itself fades in 160 ms, perf.css). */
+.book .leaf { animation-duration: 240ms; }
+
+@media (max-width: 1180px) {
+  .command-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .command-id { grid-column: 1; grid-row: 1; flex-direction: row; align-items: baseline; gap: 14px; }
+  .command-status { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; }
+  .command-bar .control-actions { grid-column: 2; grid-row: 1; }
+  .control-simulate small { display: none; }
+}
+
+/* ------------------------------------------------------------ phones */
+@media (max-width: 760px) {
+  /* Ribbons: a slim scrolling strip instead of tall banners. */
+  .masthead { padding: 0; }
+  .masthead .ribbons { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; gap: 4px; padding: 0 8px; }
+  .ribbon { width: auto; min-width: 84px; height: 50px; padding: 10px 10px 0; flex: none; }
+  .ribbon-name { font-size: 1rem; }
+  .ribbon:hover { height: 54px; }
+  .ribbon.is-open { height: 60px; }
+  .ribbon:focus-visible { height: 60px; }
+  .ribbon.is-open::after { top: 36px; }
+
+  .command-bar { margin: 0 12px; padding: 10px 0 8px; gap: 6px 10px; grid-template-columns: minmax(0, 1fr); }
+  .command-id { grid-row: 1; justify-content: space-between; width: 100%; }
+  .command-bar .wordmark { font-size: 1.5rem; }
+  .command-bar .colophon-link { font-size: 1rem; min-height: 44px; }
+  .save-word { display: none; }
+  .command-status { grid-row: 2; flex-direction: column; gap: 0; }
+  .command-status strong { font-size: 1.05rem; }
+  .command-bar .control-actions { grid-column: 1; grid-row: 3; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .command-bar .control-actions > * { min-height: 48px; min-width: 0; }
+  .command-bar .control-actions .control-event { grid-column: 1 / -1; }
+  .command-bar .control-main { min-width: 0; padding: 6px 22px 6px 10px; }
+  .command-bar .control-main strong { font-size: 1.05rem; white-space: normal; }
+  .control-simulate strong { font-size: 1rem; }
+
+  .season-calendar .calendar ol { grid-template-columns: repeat(15, minmax(0, 1fr)); row-gap: 6px; }
+  .season-calendar .calendar-key { flex-wrap: wrap; }
+
+  /* The Crónica opens with the news, not the masthead article. */
+  .spread.chronicle { display: flex; flex-direction: column; }
+  .spread.chronicle > .page.recto { order: -1; border-top: 0; }
+  .spread.chronicle > .page.verso { border-top: 1px dashed rgba(163, 39, 28, 0.35); }
+  .page { padding-top: 20px; }
+
+  /* Legible text: nothing that carries information below 16 px. */
+  #folio { font-size: 1rem; }
+  #folio :is(small, .aside-note, .matchup-city, .matchup-form, .leaf-line, .leaf-foot, .calendar-key, .stage-coins, .tiding-meta, .kicker, .page-sub) { font-size: max(1rem, 1em); }
+}
+
+/* Legibility floor on phones: every text that carries information is at least 16 px.
+   The list comes from a Playwright sweep of every screen at 390×844 (labels inside the SVG pitch are excluded:
+   they scale with the pitch). !important because these rules must win over each screen's own sizes. */
+@media (max-width: 760px) {
+  :is(#folio, .live-stage, .command-bar) :is(
+    .athlete-name, .choice-options button, .choice-label, .role-opt, .challenge-actions button, .roll-controls button,
+    .stage-actions button, .live-controls button, .live-exit, .predict-pick strong, .season-progress li, .table-key li,
+    .booth-crowd, .live-booth p, .live-booth b, .prematch-duel h3, .prematch-odds h3, .prematch-odds p, .prematch-stakes h3, .prematch li,
+    .duel-side small, .duel-vs, .tick-text, .tick-min, .tick-effect, .tick-empty, .term, .live-clock, .live-ball, .callout-who,
+    .dateline, .footnote, .showcase-kicker, .rift-projected-note, .projected-word, .arms-stats span, .bracket-match span,
+    .bracket-name, .bracket-round, .house-name span, .reigning span, .arch-phase, .arch-when, .form-pips, .leaf-nick,
+    .rec, .legend-grid h3, .legend-grid span, .legend-grid small, .matchup em, .matchup small, dt, th, :is(p, li, span) > small
+  ) { font-size: 1rem !important; }
+}
+
+/* One-column spreads never grow wider than the page (a wide table or strip scrolls inside its own box). */
+@media (max-width: 900px) { .spread { grid-template-columns: minmax(0, 1fr); } }

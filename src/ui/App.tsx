@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useWorld } from '../game/useWorld';
 import { routeKey, useRoute, type Route, type Section } from '../game/route';
-import { GameContext, stageOf, type Game } from '../game/context';
+import { GameContext, type Game } from '../game/context';
 import { ArtDefs, Hourglass, Quill } from '../art/Ornament';
 import type { World } from '../types';
-import { currentStage, isStageComplete } from '../engine';
-import { mainAction, nextEventName, progressIndex } from '../game/nextStep';
+import { currentStage } from '../engine';
+import { mainAction, nextEventName, seasonStatus } from '../game/nextStep';
 import { ES } from '../i18n/es';
 import { installSoundUnlock } from '../audio';
 import { Chronicle } from '../screens/Chronicle';
@@ -123,10 +123,10 @@ export default function App() {
         <div className="codex">
           <span className="boss boss-tl" aria-hidden="true" /><span className="boss boss-tr" aria-hidden="true" />
           <span className="boss boss-bl" aria-hidden="true" /><span className="boss boss-br" aria-hidden="true" />
-          <div className="book">
+          <div className={`book ${active === 'evento' || route.kind === 'contest' ? 'is-wide' : ''}`}>
             <div className="book-paper" aria-hidden="true" />
-            <Headband world={w} save={game.save} onColophon={() => go({ kind: 'section', section: 'colophon' })} />
-            <ControlBar world={w} busy={!!game.busy} locked={game.conflict}
+            <CommandBar world={w} save={game.save} busy={!!game.busy} locked={game.conflict}
+              onColophon={() => go({ kind: 'section', section: 'colophon' })}
               onEvent={active === 'evento' ? undefined : () => go({ kind: 'section', section: 'evento' })}
               onAdvance={() => void game.advance(1)} onSimulate={() => void game.simulateToNextEvent()} />
             <main id="folio" className="folio-stage" key={key}>
@@ -174,46 +174,39 @@ function Page({ route }: { route: Route }) {
   }
 }
 
-/** The one control bar: a main button that says exactly what happens next, and one shortcut. */
-function ControlBar({ world, busy, locked, onAdvance, onSimulate, onEvent }: { world: World; busy: boolean; locked: boolean; onAdvance: () => void; onSimulate: () => void; onEvent?: () => void }) {
+type BarProps = { world: World; save: string; busy: boolean; locked: boolean; onColophon: () => void; onAdvance: () => void; onSimulate: () => void; onEvent?: () => void };
+
+/**
+ * The one command bar: the wordmark, where the season is and what comes next, the save state
+ * and settings, and the buttons. The calendar and the phase strip live in Torneos.
+ */
+function CommandBar({ world, save, busy, locked, onColophon, onAdvance, onSimulate, onEvent }: BarProps) {
   const action = mainAction(world);
-  const stage = currentStage(world);
+  const status = seasonStatus(world);
   const off = busy || locked;
-  const blocked = !isStageComplete(world);
-  const at = progressIndex(world);
   const target = nextEventName(world);
   return (
-    <div className="control-bar" role="group" aria-label={ES.bar.label}>
-      <ol className="season-progress">
-        {ES.progress.map((label, i) => <li key={label} className={i < at ? 'is-done' : i === at ? 'is-now' : ''} aria-current={i === at ? 'step' : undefined}>{label}</li>)}
-      </ol>
+    <header className="command-bar" role="group" aria-label={ES.bar.label}>
+      <div className="command-id">
+        <span className="wordmark">{ES.appName}</span>
+        <button type="button" className="colophon-link" onClick={onColophon} aria-label={ES.settings.open}>
+          <i className={`save-mark save-${save}`} aria-hidden="true" /><span className="save-word">{ES.save[save] ?? save}</span>
+          <span className="colophon-word"><Gear /> {ES.nav.settings}</span>
+        </button>
+      </div>
+      <p className="command-status" aria-live="polite">
+        <strong>{ES.headband.when(world.season, status.now)}</strong>
+        <span><b>{ES.now.nextShort}:</b> {status.next}</span>
+      </p>
       <div className="control-actions">
-        {onEvent && stage.kind !== 'league' && <button type="button" className="ink-button" onClick={onEvent}>{ES.bar.toEvent}</button>}
-        <button type="button" className="ink-button control-simulate" disabled={off || blocked} onClick={onSimulate}>
+        {onEvent && status.waiting && <button type="button" className="gilt-button control-event" onClick={onEvent}>{ES.bar.toEvent}</button>}
+        {onEvent && !status.waiting && currentStage(world).kind !== 'league' && <button type="button" className="ink-button control-event" onClick={onEvent}>{ES.bar.toEvent}</button>}
+        <button type="button" className="ink-button control-simulate" disabled={off || status.waiting} onClick={onSimulate}>
           <strong>{ES.bar.simulate}</strong><small>{ES.bar.simulateSub(target)}</small>
         </button>
         <button type="button" className="turn-page control-main" disabled={off || !action.enabled} onClick={onAdvance}>
-          <Hourglass size={26} />
+          <Hourglass size={24} />
           <span><strong>{action.label}</strong><small>{action.sub}</small></span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Headband({ world, save, onColophon }: { world: World; save: string; onColophon: () => void }) {
-  return (
-    <header className="headband">
-      <div className="headband-title">
-        <span className="wordmark">{ES.appName}</span>
-        <span className="wordmark-sub">{ES.appSub}</span>
-      </div>
-      <Calendar world={world} />
-      <div className="headband-meta">
-        <span className="running-head">{ES.headband.when(world.season, world.week <= 22 ? ES.headband.round(world.week) : stageOf(world.week))}</span>
-        <button type="button" className="colophon-link" onClick={onColophon} aria-label={ES.settings.open}>
-          <i className={`save-mark save-${save}`} aria-hidden="true" />{ES.save[save] ?? save}
-          <span className="colophon-word"><Gear /> {ES.nav.settings}</span>
         </button>
       </div>
     </header>
@@ -225,23 +218,6 @@ function Gear() {
     <svg className="gear" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)" />
     </svg>
-  );
-}
-
-/** A Book of Hours calendar: 30 weeks, finals written as red-letter days. */
-function Calendar({ world }: { world: World }) {
-  return (
-    <div className="calendar" aria-label={ES.headband.calendar(world.week, stageOf(world.week))}>
-      <ol>
-        {Array.from({ length: 30 }, (_, i) => {
-          const wk = i + 1;
-          const cls = wk < world.week ? 'is-past' : wk === world.week ? 'is-now' : '';
-          const kind = wk <= 22 ? 'league' : wk <= 27 ? 'red-letter' : 'winter';
-          return <li key={wk} className={`${cls} ${kind}`} title={ES.headband.weekTitle(wk)}><span>{wk === world.week ? wk : ''}</span></li>;
-        })}
-      </ol>
-      <div className="calendar-key"><span>{ES.headband.keyLeague}</span><span className="red">{ES.headband.keyFinals}</span><span>{ES.headband.keyWinter}</span></div>
-    </div>
   );
 }
 

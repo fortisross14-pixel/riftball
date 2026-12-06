@@ -11,6 +11,7 @@ import './styles/materials.css';
 import './styles/stage.css';
 import './styles/live.css';
 import './styles/feedback.css';
+import './styles/nav.css';
 import './styles/perf.css';
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);

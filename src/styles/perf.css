@@ -47,7 +47,7 @@ button.bracket-match, button.bracket-match:hover { box-shadow: 0 0 0 1px rgba(43
     radial-gradient(ellipse 100% 100% at 50% 50%, transparent 70%, rgba(150, 105, 50, 0.32));
   will-change: transform;
 }
-.book > .headband, .book > .control-bar, .book > .folio-stage { position: relative; z-index: 1; }
+.book > .folio-stage { position: relative; z-index: 1; }
 .codex { box-shadow: 0 2px 0 #6e2a22 inset, 0 -3px 0 #1a0504 inset, 0 0 0 1px #000; }
 
 /* The legendary glint moves with a transform (handled by the GPU) and only on hover, instead of

@@ -63,6 +63,11 @@ Durante el desarrollo usa `npm run test:fast`; ejecuta `npm test` antes de publi
 - **Sonido**, todo sintetizado con Web Audio, sin archivos de audio: silbatos, público que murmura y ruge, tambores en las BRECHAS, campana en los PORTAZOS, gong y acorde en las Definitivas, y fanfarrias en las Finales, los trofeos y la Gala. El público baja bajo los momentos grandes.
 - Botón de silencio en el partido en directo, y en **Ajustes → Sonido** un volumen por grupo (General, Jugadas, Público, Fanfarrias, Botones), con botón de prueba. Se guarda solo en este navegador.
 - El audio arranca con el primer toque o tecla, como exigen los navegadores.
+- **Feedback por niveles** en el partido: las jugadas pequeñas solo van a la crónica, las medianas salen en una tarjeta lateral, las BRECHAS y los tantos decisivos del final en la tarjeta grande con destello, y la Definitiva ocupa la pantalla con una pausa breve y temblor. En móvil ningún aviso tapa el campo: van debajo.
+- Anillo de rareza en el campo para Legendarios (dorado) y Generacionales (carmesí, discontinuo).
+- Los comentaristas no repiten frases dentro de un partido y tienen más repertorio.
+- **Ajustes → Pantalla**: reducir movimiento (sin temblores ni pausas) y reducir destellos (tinte suave). Por defecto siguen la preferencia del sistema.
+- **Navegación limpia**: una sola barra arriba con la temporada, lo próximo, Ajustes y los botones. El calendario y la tira de fases están ahora en Torneos. En las pantallas de evento el botón principal se queda a la vista, sin pliegue central. En móvil la Crónica abre con las noticias, las cintas del menú son más bajas y ningún texto con información baja de 16 px. El cambio de página dura 240 ms.
 - El plan completo de la v0.7 está en `docs/prompts/v0.7.md`, y los skills de desarrollo de juegos en `.claude/skills/`.
 
 ## Novedades de la v0.6
@@ -95,6 +100,8 @@ La simulación y el guardado se ejecutan en un Web Worker, así que la página n
 - `src/game/`: estado del mundo (`useWorld.ts`), el worker de simulación (`sim.worker.ts`, `simCore.ts`, `simClient.ts`), el siguiente paso (`nextStep.ts`), datos del partido (`matchday.ts`) y rutas.
 - `src/screens/`: Crónica, Torneos, Partidos, Atletas, Clubes, Estadísticas, Historia, Ajustes, el evento (`Stage.tsx`) y el partido (`ContestFolio.tsx`).
 - `src/audio/`: el sonido. `mix.ts` decide qué suena en cada momento, los grupos y los ajustes (lógica pura, con tests); `synth.ts` es el motor de Web Audio con una receta por sonido; `index.ts` es lo que usa la interfaz.
+- `src/game/feedback.ts`: el nivel de cada momento del partido (pequeño, medio, grande, Definitiva) y qué feedback le toca, con las preferencias de accesibilidad aplicadas (lógica pura, con tests). `src/styles/feedback.css` lo pinta.
+- `src/styles/nav.css`: la barra única, las páginas de evento anchas y el suelo de 16 px en móvil. `src/ui/SeasonCalendar.tsx`: el calendario, ahora en Torneos.
 - `src/art/registry.ts` y `src/art/raster/`: escudos y retratos. Las fuentes PNG están en `raster/crests` y `raster/portraits`; `node scripts/bake-art.cjs` genera las versiones WebP en `raster/web` y las texturas en `src/styles/tex` (necesita Chrome y `playwright-core`).
 - `scripts/margins.ts` y `scripts/stories.ts`: informes de igualdad de los partidos y de variedad de la crónica.
 - Pruebas: `src/engine.test.ts`, `src/stage.test.ts`, `src/storage.test.ts`, `src/art.test.ts`, `src/audio.test.ts` (rápidas) y `src/engine.slow.test.ts` (largas).

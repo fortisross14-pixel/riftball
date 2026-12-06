@@ -186,29 +186,10 @@ h1, h2, h3, h4, p { margin: 0; }
 .ribbon:focus-visible { outline: none; filter: drop-shadow(0 0 0 var(--gold-hi)) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45)); height: 96px; }
 .ribbon:focus-visible .ribbon-name { text-decoration: underline; text-decoration-color: var(--gold-hi); text-underline-offset: 4px; }
 
-/* ------------------------------------------------------------ headband and calendar */
+/* ------------------------------------------------------------ wordmark, save state and calendar */
 
-.headband {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(320px, 1.6fr) minmax(200px, 1fr);
-  align-items: center;
-  gap: 20px;
-  padding: 26px var(--page-pad) 14px;
-  border-bottom: 1px solid rgba(122, 84, 20, 0.35);
-}
-.headband::after {
-  content: '';
-  position: absolute;
-  left: var(--page-pad); right: var(--page-pad); bottom: -5px;
-  height: 1px;
-  background: rgba(163, 39, 28, 0.45);
-}
 .wordmark { font-family: var(--face-display); font-weight: 900; font-size: 2.3rem; line-height: 0.9; color: var(--rubric); letter-spacing: 0.01em; }
 .wordmark-sub { display: block; font-family: var(--face-rubric); font-weight: 500; font-size: 1rem; color: var(--ink-2); }
-.headband-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
-.running-head { font-family: var(--face-rubric); font-weight: 700; font-size: 1.1rem; color: var(--ink); }
 .colophon-link { background: none; border: 0; padding: 2px 0; font-family: var(--face-data); font-size: 0.92rem; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; }
 .colophon-link:hover { color: var(--rubric); }
 .colophon-word { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(163, 39, 28, 0.5); }
@@ -572,10 +553,6 @@ h1, h2, h3, h4, p { margin: 0; }
 
 /* ------------------------------------------------------------ responsive: landscape tablets and narrow screens */
 
-@media (max-width: 1100px) {
-  .headband { grid-template-columns: 1fr 1fr; }
-  .calendar { grid-column: 1 / -1; grid-row: 2; }
-}
 @media (max-width: 900px) {
   .spread { grid-template-columns: 1fr; }
   .gutter-shade { display: none; }

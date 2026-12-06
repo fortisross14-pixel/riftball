@@ -7,6 +7,7 @@ import { Shield } from '../art/Heraldry';
 import { RealmVignette, RiftCrown } from '../art/Ornament';
 import { Blank, FormPips, HouseName } from '../ui/bits';
 import { ES, PAIS_LEMA, countryName } from '../i18n/es';
+import { SeasonCalendar } from '../ui/SeasonCalendar';
 import { clubColours } from '../ui/ClubBadge';
 
 /** A country's name, for any screen that lists them. */
@@ -25,6 +26,7 @@ export function Tourneys() {
 
   return (
     <div className="spread tourneys">
+      <SeasonCalendar world={w} />
       <section className="across">
         <h1 className="folio-title">{T.title}</h1>
         <p className="folio-sub">{T.sub}</p>
