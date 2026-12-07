@@ -58,7 +58,7 @@ Durante el desarrollo usa `npm run test:fast`; ejecuta `npm test` antes de publi
 - **Atletas, Clubes, Estadísticas e Historia** con trayectorias, palmarés, cara a cara con el rival, récords y el Salón de las Leyendas.
 - **Guardado automático** en IndexedDB, exportación e importación en JSON, y protección si otra pestaña escribe a la vez.
 
-## Novedades de la v0.7 (en curso)
+## Novedades de la v0.7
 
 - **Sonido**, todo sintetizado con Web Audio, sin archivos de audio: silbatos, público que murmura y ruge, tambores en las BRECHAS, campana en los PORTAZOS, gong y acorde en las Definitivas, y fanfarrias en las Finales, los trofeos y la Gala. El público baja bajo los momentos grandes.
 - Botón de silencio en el partido en directo, y en **Ajustes → Sonido** un volumen por grupo (General, Jugadas, Público, Fanfarrias, Botones), con botón de prueba. Se guarda solo en este navegador.
@@ -74,6 +74,7 @@ Durante el desarrollo usa `npm run test:fast`; ejecuta `npm test` antes de publi
 - **Eventos a mitad de liga**, sin alargar la temporada: la **Jornada de Estrellas** (semana 11: la afición vota a las 12 estrellas de cada país, dos partidos de exhibición entre selecciones que se juegan como las finales y un Concurso de Portazos; la exhibición no toca las estadísticas ni lesiona a nadie), el **cierre de mercado** (semana 15: de 2 a 4 fichajes de los aspirantes al título, con noticia y reacción de la afición que vende) y una **jornada maldita** (entre la 17 y la 20: Luna de Sangre con más lesiones, huelga general de árbitros con muchas más faltas o Marea de la Grieta con una Chispa más por equipo). Salen en la barra de fases y «Simular hasta el próximo evento» se detiene en ellos.
 - **Partidas guardadas**: en Ajustes, además del autoguardado, hay **tres ranuras** con nombre que muestran temporada, semana, campeón del mundo y fecha; se guardan, sobrescriben, cargan y borran desde ahí. Cada guardado se escribe primero en una copia temporal y solo sustituye a la anterior cuando ha terminado; la anterior queda como respaldo y se carga sola (con aviso) si la principal está dañada. Las partidas de la v0.6 se migran al cargarlas (se les planifica la jornada maldita de la temporada en curso) y una partida de una versión más nueva se rechaza en vez de cargarse a medias.
 - **Tamaño de texto** de 100 % a 150 % en **Ajustes → Pantalla**, junto a reducir movimiento y reducir destellos.
+- **Documento de diseño**: `docs/GDD.md` resume el juego en una página (pilares, bucle, índice de funcionalidades y decisiones), y `docs/features/<funcionalidad>/design.md` recoge las reglas y los números de simulación, estrellas, habilidades, eventos, crónica, sonido, feedback y guardado. Se comprueban con `python3 .claude/skills/game-docs/scripts/check_docs.py docs`.
 - El plan completo de la v0.7 está en `docs/prompts/v0.7.md`, y los skills de desarrollo de juegos en `.claude/skills/`.
 
 ## Novedades de la v0.6
