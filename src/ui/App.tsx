@@ -22,7 +22,7 @@ import { Annals } from '../screens/Annals';
 import { Colophon } from '../screens/Colophon';
 import { StageScreen } from '../screens/Stage';
 import { Tour } from './Tour';
-import { applyMotionClasses, usePageTurn } from './prefs';
+import { applyMotionClasses, applyTextSize, usePageTurn } from './prefs';
 
 // Six main sections; Ajustes sits behind the gear in the header.
 const RIBBONS: { section: Section; name: string; silk: string }[] = [
@@ -48,7 +48,7 @@ export default function App() {
 
   // Browsers allow sound only after a gesture: the engine is built on the first tap or key.
   useEffect(() => installSoundUnlock(), []);
-  useEffect(() => applyMotionClasses(), []);
+  useEffect(() => { applyMotionClasses(); applyTextSize(); }, []);
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -96,8 +96,13 @@ export default function App() {
       locked: game.conflict,
       importFile: game.importFile,
       newUniverse: game.newUniverse,
+      slots: game.slots,
+      refreshSlots: game.refreshSlots,
+      saveSlot: game.saveSlot,
+      openSlot: game.openSlot,
+      removeSlot: game.removeSlot,
     };
-  }, [game.world, game.busy, game.conflict, go, game.advance, game.resolveFixture, game.resolveFixtures, game.predict, game.dismissIntro, game.revealAward, game.simulateToNextEvent, game.importFile, game.newUniverse]);
+  }, [game.world, game.busy, game.conflict, go, game.advance, game.resolveFixture, game.resolveFixtures, game.predict, game.dismissIntro, game.revealAward, game.simulateToNextEvent, game.importFile, game.newUniverse, game.slots, game.refreshSlots, game.saveSlot, game.openSlot, game.removeSlot]);
 
   if (game.legacy) return <LegacyBook onExport={game.exportLegacy} onFresh={() => { if (window.confirm(ES.confirm.legacyFresh)) void game.startFresh(); }} />;
   if (!ctx) return <ClosedBook />;

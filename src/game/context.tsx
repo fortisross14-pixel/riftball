@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { Match, Player, Team, World } from '../types';
 import type { Route } from './route';
+import type { SlotKey, SlotMeta } from '../storage';
 import { ES } from '../i18n/es';
 
 export type Game = {
@@ -19,6 +20,12 @@ export type Game = {
   locked: boolean;
   importFile: (f: File) => Promise<boolean>;
   newUniverse: () => Promise<boolean>;
+  /** Saved games: the autosave and three manual slots (null while they load). */
+  slots: Record<SlotKey, SlotMeta | null> | null;
+  refreshSlots: () => Promise<void>;
+  saveSlot: (key: Exclude<SlotKey, 'main'>, name: string) => Promise<boolean>;
+  openSlot: (key: Exclude<SlotKey, 'main'>) => Promise<boolean>;
+  removeSlot: (key: Exclude<SlotKey, 'main'>) => Promise<boolean>;
 };
 
 export const GameContext = createContext<Game | null>(null);

@@ -34,3 +34,24 @@
 /* Eleven phases: let the strip wrap instead of cutting the last ones. */
 .season-calendar .season-progress { flex-wrap: wrap; row-gap: 6px; overflow: visible; }
 .season-calendar .season-progress li { flex: 0 0 auto; }
+
+/* v0.7 §8: saved games and text size. */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.slot-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.slot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 10px 12px; border: 1px solid rgba(43, 29, 20, 0.25); border-radius: 4px; background: rgba(255, 252, 240, 0.4); }
+.slot.is-auto { border-color: var(--verdigris); }
+.slot.is-empty { border-style: dashed; }
+.slot-info { display: grid; gap: 2px; min-width: 0; }
+.slot-info small { color: var(--ink-2); }
+.slot-name input { font: inherit; font-weight: 700; width: 100%; max-width: 22ch; padding: 2px 6px; border: 1px solid rgba(43, 29, 20, 0.3); border-radius: 3px; background: rgba(255, 255, 255, 0.5); color: var(--ink); }
+.slot-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; }
+.text-size-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 10px; }
+@media (max-width: 640px) {
+  .slot { grid-template-columns: 1fr; }
+  .slot-actions { justify-content: flex-start; }
+}
+
+/* Large text: the ribbons grow to fit their names instead of overlapping, and scroll sideways if needed. */
+html.large-text .masthead .ribbons { overflow-x: auto; scrollbar-width: none; }
+html.large-text .ribbon { width: auto !important; min-width: 64px; flex: none; padding-inline: 10px; }
+html.large-text .ribbon-name { white-space: nowrap; }

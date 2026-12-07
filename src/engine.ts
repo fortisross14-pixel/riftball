@@ -2,7 +2,7 @@ import { ATTR_KEYS, EMPTY_RECORD, EMPTY_STATS, RACES, REGIONS, ROLES } from './t
 import { chronicleOffseason, chronicleWeek, rebuildRecords } from './chronicle';
 import { addLife, holdHallVote, maybeLineage, nearMissStory } from './legacy';
 import { fatalText, isFatal, processDepartures, returnFromBeyond } from './beyond';
-import { allStarTeam, curseOn, midseasonAfterWeek, midseasonEnterWeek, midseasonOffseason, planCursedWeek } from './midseason';
+import { allStarTeam, curseOn, cursedOf, midseasonAfterWeek, midseasonEnterWeek, midseasonOffseason, planCursedWeek } from './midseason';
 import { ANNIVERSARY, CURSE, clubIdentity } from './i18n/es-clubes';
 import { COMISIONADO, DRAGON, FAREWELL_STORY, LEGEND_STORY, MVP_STORY, NATIONAL_CHAMPS, RESULT_CLEAR, RESULT_CLOSE, RESULT_ROUT, STORM, STRIKE, TRANSFER, WORLD_CHAMPS, mascotOf, pickLine } from './i18n/es-cronica';
 import { RETIRED_FIRST_NAMES, APELLIDOS, APODOS_CLUB, APODOS_RASGO, APODOS_ROL, CIUDADES, EV, NOMBRES, PAISES, awardEs, filosofia, raza, rol } from './i18n/es-mundo';
@@ -12,7 +12,7 @@ import type { OffseasonLog, WorldEvent, Attributes, GalaItem, Match, MatchEvent,
 export const SEASON = { ALL_STARS:11, DEADLINE:15, LEAGUE_END:22, NATIONAL_SEMI:23, NATIONAL_FINAL:24, WORLD_GROUPS:25, WORLD_SEMI:26, WORLD_FINAL:27, AWARDS:28, MARKET:29, NEW_SEASON:30 } as const;
 
 /** Save format version. Bumped whenever a saved world needs migrating. */
-export const CURRENT_VERSION=6;
+export const CURRENT_VERSION=7;
 /** The current world has exactly this many clubs. Older 80-club saves cannot be mapped onto them. */
 export const TEAM_COUNT=48;
 /** Stable art keys: lower-case, dash-separated. Never derived from a (translatable) display name at runtime. */
@@ -913,6 +913,9 @@ export function normalizeWorld(w:World):World{
   if(abilityTier(p.ability)!==tierForRarity(p.rarity)){const pool=abilityPool(p.rarity);p.ability=pool[hashIndex(`${p.id}:ability`,pool.length)];}
  }
  giveIdentities(w);
+ // v6 -> v7 (v0.7): feuds, the midseason events and the Beyond. A season already under way gets its
+ // cursed week if it is still ahead; the Day of Stars and the deadline arrive on their own weeks.
+ if(w.version<7){w.duels??={};w.allStars??=[];planCursedWeek(w);const c=cursedOf(w);if(c&&c.week<=w.week)w.cursed=w.cursed!.filter(x=>x!==c);}
  w.version=CURRENT_VERSION;
  currentStage(w);
  return w;

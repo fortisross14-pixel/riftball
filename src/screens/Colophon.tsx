@@ -1,8 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { nfmt, useGame } from '../game/context';
 import { exportSave } from '../storage';
 import { ES } from '../i18n/es';
-import { pageTurnAllowed, useMotionPrefs, usePageTurn } from '../ui/prefs';
+import { TEXT_SIZES, pageTurnAllowed, useMotionPrefs, usePageTurn, useTextSize } from '../ui/prefs';
+import { MANUAL_SLOTS, type SlotMeta } from '../storage';
 import { playCue, useSoundSettings, type SoundSettings } from '../audio';
 
 const T = ES.settings;
@@ -12,6 +13,7 @@ export function Colophon() {
   const input = useRef<HTMLInputElement>(null);
   const [pageTurn, setPageTurn] = usePageTurn();
   const [motion, setMotion] = useMotionPrefs();
+  const [textSize, setTextSize] = useTextSize();
   const games = w.totalGames ?? w.matches.filter((m) => m.homeScore !== null).length;
   return (
     <div className="spread colophon">
@@ -42,10 +44,18 @@ export function Colophon() {
           <span>{T.reduceFlash}</span>
         </label>
         <p className="aside-note">{T.motionNote}</p>
+        <div className="text-size-row">
+          <label htmlFor="text-size">{T.textSize}</label>
+          <input id="text-size" type="range" min={0} max={TEXT_SIZES.length - 1} step={1} value={TEXT_SIZES.indexOf(textSize as (typeof TEXT_SIZES)[number])}
+            aria-valuetext={`${textSize} %`} onChange={(e) => setTextSize(TEXT_SIZES[Number(e.target.value)])} />
+          <output htmlFor="text-size">{textSize} %</output>
+        </div>
+        <p className="aside-note">{T.textSizeNote}</p>
         <SoundPanel />
       </section>
       <section className="page recto">
-        <h2 className="page-head">{T.keeping}</h2>
+        <SlotsPanel />
+        <h2 className="page-head spaced">{T.keeping}</h2>
         <div className="keep-actions">
           <article>
             <h3>{T.exportTitle}</h3>
@@ -70,6 +80,47 @@ export function Colophon() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** The autosave and the three manual slots: save, load, overwrite, delete. */
+function SlotsPanel() {
+  const { world: w, slots, refreshSlots, saveSlot, openSlot, removeSlot, go, locked, busy } = useGame();
+  const S = ES.slots;
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => { void refreshSlots(); }, [refreshSlots, w.lastUpdated]);
+  const when = (m: SlotMeta) => new Date(m.savedAt).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+  const row = (m: SlotMeta) => <><small>{S.meta(m.season, m.week, m.champion)}</small><small>{S.savedAt(when(m))}</small></>;
+  return (
+    <section className="slots-panel" aria-labelledby="slots-title">
+      <h2 id="slots-title" className="page-head">{S.title}</h2>
+      <p className="aside-note">{S.intro}</p>
+      <ul className="slot-list">
+        <li className="slot is-auto">
+          <div className="slot-info"><strong>{S.auto}</strong> <em>{S.autoNote}</em>{slots?.main && row(slots.main)}</div>
+        </li>
+        {MANUAL_SLOTS.map((key, i) => {
+          const m = slots?.[key] ?? null;
+          const name = names[key] ?? m?.name ?? S.defaultName(key);
+          return (
+            <li key={key} className={`slot ${m ? '' : 'is-empty'}`}>
+              <div className="slot-info">
+                <label className="slot-name"><span className="visually-hidden">{S.nameLabel(i + 1)}</span>
+                  <input type="text" maxLength={40} value={name} onChange={(e) => setNames({ ...names, [key]: e.target.value })} />
+                </label>
+                {m ? row(m) : <small>{S.empty}</small>}
+              </div>
+              <div className="slot-actions">
+                <button type="button" className={m ? 'ink-button' : 'gilt-button'} disabled={locked || busy} onClick={() => void saveSlot(key, name)}>{m ? S.overwrite : S.save}</button>
+                {m && <button type="button" className="gilt-button" disabled={locked || busy} onClick={async () => { if (await openSlot(key)) go({ kind: 'section', section: 'chronicle' }); }}>{S.load}</button>}
+                {m && <button type="button" className="ink-button is-danger" onClick={() => void removeSlot(key)}>{S.remove}</button>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="aside-note">{S.atomic}</p>
+    </section>
   );
 }
 

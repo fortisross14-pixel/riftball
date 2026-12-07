@@ -57,3 +57,32 @@ export function useMotionPrefs(): [MotionPrefs, (next: Partial<MotionPrefs>) => 
   }, []);
   return [p, set];
 }
+
+/* ------------------------------------------------------------ accessibility: text size (v0.7 §8) */
+
+const TEXT_SIZE = 'riftball-text-size';
+export const TEXT_SIZES = [100, 110, 120, 130, 140, 150] as const;
+/** The reading size, in % of the default. Everything is sized in rem, so the root font size scales all text. */
+export const readTextSize = (): number => {
+  try { const v = Number(localStorage.getItem(TEXT_SIZE)); return TEXT_SIZES.includes(v as (typeof TEXT_SIZES)[number]) ? v : 100; } catch { return 100; }
+};
+export function applyTextSize(pct: number = readTextSize()) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.style.fontSize = pct === 100 ? '' : `${pct}%`;
+  document.documentElement.classList.toggle('large-text', pct >= 130);
+}
+export function useTextSize(): [number, (pct: number) => void] {
+  const [pct, setPct] = useState(readTextSize);
+  useEffect(() => {
+    const sync = () => setPct(readTextSize());
+    window.addEventListener(EVENT, sync);
+    return () => window.removeEventListener(EVENT, sync);
+  }, []);
+  const set = useCallback((value: number) => {
+    try { localStorage.setItem(TEXT_SIZE, String(value)); } catch { /* lasts for this visit */ }
+    applyTextSize(value);
+    setPct(value);
+    window.dispatchEvent(new Event(EVENT));
+  }, []);
+  return [pct, set];
+}

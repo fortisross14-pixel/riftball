@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createWorld, dismissIntro as dismissIntroIn, isStageComplete, predict as predictIn, revealAward as revealAwardIn } from '../engine';
-import { deleteSave, exportLegacySave, exportSave, LegacySaveError, loadSave, SaveConflict, validateImport } from '../storage';
+import { deleteSave, deleteSlot, exportLegacySave, exportSave, LegacySaveError, listSlots, loadSave, loadSlot, saveToSlot, SaveConflict, validateImport, type SlotKey, type SlotMeta } from '../storage';
 import type { World } from '../types';
 import { ES } from '../i18n/es';
 import { createSimClient, type SimClient } from './simClient';
@@ -46,6 +46,8 @@ export function useWorld() {
           skipLoadedSave.current = true;
           replaceWorld(found.world);
           setSave('saved');
+          // The main copy was damaged; the backup of the previous save was loaded instead.
+          if (found.recovered) setNotice(ES.notice.recovered);
         } else {
           replaceWorld(createWorld());
           setSave('new');
@@ -186,8 +188,33 @@ export function useWorld() {
     }
   }, [replaceWorld]);
 
+  /* Manual slots (v0.7 §8): three named copies beside the autosave. */
+  const [slots, setSlots] = useState<Record<SlotKey, SlotMeta | null> | null>(null);
+  const refreshSlots = useCallback(async () => { try { setSlots(await listSlots()); } catch { setSlots(null); } }, []);
+  const saveSlot = useCallback(async (key: Exclude<SlotKey, 'main'>, name: string) => {
+    if (!world) return false;
+    try { await saveToSlot(key, world, name.trim() || ES.slots.defaultName(key)); setNotice(ES.notice.slotSaved(name.trim() || ES.slots.defaultName(key))); await refreshSlots(); return true; }
+    catch { setNotice(ES.notice.slotFailed); return false; }
+  }, [world, refreshSlots]);
+  const openSlot = useCallback(async (key: Exclude<SlotKey, 'main'>) => {
+    if (jobRef.current || conflict) return false;
+    try {
+      const found = await loadSlot(key);
+      if (!found || found.kind !== 'world') { setNotice(ES.notice.slotUnreadable); return false; }
+      if (!window.confirm(ES.confirm.slotLoad)) return false;
+      // The loaded world becomes the autosave on the next write (the previous one is kept as its backup).
+      replaceWorld(found.world);
+      setNotice(found.recovered ? ES.notice.recovered : ES.notice.slotLoaded);
+      return true;
+    } catch { setNotice(ES.notice.slotUnreadable); return false; }
+  }, [conflict, replaceWorld]);
+  const removeSlot = useCallback(async (key: Exclude<SlotKey, 'main'>) => {
+    if (!window.confirm(ES.confirm.slotDelete)) return false;
+    try { await deleteSlot(key); await refreshSlots(); return true; } catch { setNotice(ES.notice.slotFailed); return false; }
+  }, [refreshSlots]);
+
   const exportWorld = useCallback(() => { if (world) exportSave(world); }, [world]);
   const exportLegacy = useCallback(() => { if (legacy) exportLegacySave(legacy.raw); }, [legacy]);
 
-  return { world, legacy, save, conflict, busy, notice, setNotice, advance, simulateToNextEvent, resolveFixture, resolveFixtures, predict, dismissIntro, revealAward, refreshLatest, newUniverse, startFresh, importFile, exportWorld, exportLegacy };
+  return { slots, refreshSlots, saveSlot, openSlot, removeSlot, world, legacy, save, conflict, busy, notice, setNotice, advance, simulateToNextEvent, resolveFixture, resolveFixtures, predict, dismissIntro, revealAward, refreshLatest, newUniverse, startFresh, importFile, exportWorld, exportLegacy };
 }
